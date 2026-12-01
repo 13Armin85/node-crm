@@ -76,9 +76,7 @@ const register = async (req, res) => {
 // Minimal staff directory for record relationship selectors, separate from task delegation.
 const options = async (req, res) => {
   try {
-    const users = await User.find({ deleted: { $ne: true } })
-      .select('_id firstName lastName username role')
-      .sort({ firstName: 1, lastName: 1 }).lean();
+    const users = await require('../../services/userDirectory').listUsers();
     res.status(200).json(users);
   } catch (_) { res.status(500).json({ code: 'serverError' }); }
 };
@@ -87,7 +85,7 @@ const index = async (req, res) => {
   try {
     // Older accounts may not have the deleted flag stored in MongoDB.
     // Only documented filters; arbitrary query keys must not probe hidden account fields.
-    const query = { deleted: { $ne: true } };
+    const query = require('../../services/userDirectory').activeUsers();
     if (typeof req.query.role === 'string' && USER_ROLES.includes(req.query.role)) query.role = req.query.role;
 
     let user = await User.find(query).select('-password -authVersion').exec();

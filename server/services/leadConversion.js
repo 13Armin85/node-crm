@@ -5,12 +5,15 @@ const Opportunity = require('../model/schema/opprtunity');
 const { scope, can } = require('../middelwares/permissions');
 const { getDefinition } = require('./formDefinitions');
 const { syncOpportunity, unlinkLead } = require('./relationshipSync');
+const { leadFullName } = require('./personNames');
 
 const fail = (code, status = 400) => Object.assign(new Error(code), { code, status });
 const usable = value => value !== undefined && value !== null && value !== ''
   && (!Array.isArray(value) || value.length > 0);
 const contactValues = lead => ({
-  fullName: lead.leadName,
+  firstName: lead.leadName,
+  lastName: lead.leadLastName,
+  fullName: leadFullName(lead),
   email: lead.leadEmail,
   phoneNumber: lead.leadPhoneNumber || lead.leadMobile,
   mobileNumber: lead.leadMobile,
@@ -24,7 +27,7 @@ const contactValues = lead => ({
   assignUser: lead.assignUser,
 });
 const opportunityValues = (lead, contactId) => ({
-  opportunityName: lead.leadName,
+  opportunityName: leadFullName(lead),
   contact: contactId,
   accountName: lead.partnerCustomer,
   properties: lead.associatedListing ? [lead.associatedListing] : [],
@@ -128,6 +131,7 @@ const convertLead = async (req) => {
     const mapped = { ...values, ...contactValues(lead) };
     for (const [name, value] of Object.entries(mapped)) {
       if (['_id', 'createBy', 'createdDate', 'updatedDate', 'customFields', 'relatedLeads', 'relatedOpportunities', 'lead', 'contact'].includes(name)) continue;
+      if (!contact.isNew && usable(contact.fullName) && ['firstName', 'lastName'].includes(name)) continue;
       if (Contact.schema.path(name) && usable(value) && !usable(contact.get(name))) contact.set(name, value);
     }
     contact.customFields = { ...(lead.customFields || {}), ...(contact.customFields || {}) };
@@ -149,7 +153,9 @@ const convertLead = async (req) => {
       opportunity = await Opportunity.findOne({ _id: opportunityId, deleted: false, ...scope(req, 'Opportunities') });
       if (!opportunity) {
         if (await Opportunity.exists({ _id: opportunityId })) throw fail('relationNotFound', 404);
-        opportunity = new Opportunity({ _id: opportunityId, ...opportunityValues(lead, contactId),
+        const configured = await getDefinition('Opportunities');
+        const initialStage = require('./opportunityMetrics').initialSalesStage(configured);
+        opportunity = new Opportunity({ _id: opportunityId, ...opportunityValues(lead, contactId), salesStage: initialStage,
           customFields: lead.customFields || {},
           createBy: lead.assignUser || lead.createBy, modifiedBy: req.actor._id, convertedLeads: [snapshot] });
         await opportunity.save();
@@ -161,7 +167,7 @@ const convertLead = async (req) => {
       if (!await Opportunity.exists({ _id: opportunityId, deleted: false, 'convertedLeads.leadId': snapshot.leadId })) throw fail('conversionIncomplete', 409);
       await syncOpportunity(opportunity);
     }
-    await transferHistory(lead._id, contactId, snapshot, contact?.fullName || lead.leadName, opportunityId);
+    await transferHistory(lead._id, contactId, snapshot, contact?.fullName || leadFullName(lead), opportunityId);
     const incomplete = await Promise.all([
       require('../model/schema/email').exists({ createByLead: lead._id }),
       require('../model/schema/phoneCall').exists({ createByLead: lead._id }),

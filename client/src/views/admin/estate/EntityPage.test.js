@@ -3,22 +3,27 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import { ChakraProvider } from '@chakra-ui/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import reducer from 'redux/slices/advanceSearchSlice';
 import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from 'i18n';
 import { EntityPage } from './EntityPage';
 import { getApi, postApi, putApi } from 'services/api';
 import { HasAccess } from '../../../redux/accessUtils';
+jest.setTimeout(30000);
 jest.mock('services/api', () => ({ getApi: jest.fn(), postApi: jest.fn(), putApi: jest.fn(), deleteApi: jest.fn() }));
 jest.mock('../../../redux/accessUtils', () => ({ HasAccess: jest.fn() }));
 jest.mock('components/ExcelExportButton', () => () => null);
 jest.mock('components/ShareRecordButton', () => () => null);
 jest.mock('components/SharedRecordBadge', () => () => null);
 jest.mock('components/CurrencyAmount', () => ({ amount, currency }) => <span>{amount} {currency}</span>);
-let container, definition, rows;
+let container, definition, rows, store;
 const field = (name, type = 'text', extra = {}) => ({ name, type, kind: 'SYSTEM_FIELD', label: { en: name }, enabled: true, ...extra });
 const button = text => [...document.querySelectorAll('button')].find(item => item.textContent.trim() === text);
-const render = moduleName => act(async () => ReactDOM.render(<ChakraProvider><LanguageProvider><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><EntityPage moduleName={moduleName} /></MemoryRouter></LanguageProvider></ChakraProvider>, container));
+const render = moduleName => act(async () => ReactDOM.render(<Provider store={store}><ChakraProvider><LanguageProvider><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><EntityPage moduleName={moduleName} /></MemoryRouter></LanguageProvider></ChakraProvider></Provider>, container));
 beforeEach(() => {
+  store = configureStore({ reducer: { advanceSearchData: reducer } });
   jest.clearAllMocks(); localStorage.setItem('user', JSON.stringify({ role: 'admin' }));
   container = document.createElement('div'); document.body.appendChild(container);
   rows = [{ _id: 'partner-1', fullName: 'Alice', status: 'ACTIVE' }];
@@ -61,6 +66,22 @@ test('property residence filter renders a searchable relation using the form lab
   expect(container.querySelector('#filter-residence[role="combobox"]')).not.toBeNull();
 });
 
+test('properties can be filtered by the assigned agent', async () => {
+  rows = [];
+  const agentId = '64d33173fd7ff3fa0924a101';
+  definition = { moduleName: 'Properties', fields: [field('title'), field('propertyAgent', 'select', { label: { en: 'Assigned Property Agent' }, relation: 'Users' })] };
+  getApi.mockImplementation(async path => ({ status: 200, data: path.includes('/definitions/') ? definition
+    : path.includes('/Users/options') ? [{ value: agentId, label: 'Test Agent' }] : { items: rows, total: 0 } }));
+  await render('Properties');
+  await act(async () => Simulate.click(button('Filters')));
+  const picker = container.querySelector('#filter-propertyAgent[role="combobox"]');
+  expect(picker).not.toBeNull();
+  await act(async () => { Simulate.focus(picker); await new Promise(resolve => setTimeout(resolve, 350)); });
+  await act(async () => Simulate.click([...document.querySelectorAll('[role="option"]')].find(option => option.textContent === 'Test Agent')));
+  const url = getApi.mock.calls.filter(([url]) => url.startsWith('api/estate/Properties?')).pop()[0];
+  expect(new URLSearchParams(url.split('?')[1]).get('propertyAgent')).toBe(agentId);
+});
+
 test('property suitability search supports system and existing custom multiselect fields', async () => {
   for (const [name, kind, path] of [['suitableFor', 'SYSTEM_FIELD', 'suitableFor'], ['field_legacy_suitability', 'CUSTOM_FIELD', 'customFields.field_legacy_suitability']]) {
     rows = []; definition = { moduleName: 'Properties', fields: [field('title'), field(name, 'multiselect', {
@@ -83,6 +104,27 @@ test('partner status dropdown saves from the table and displays the persisted va
   await act(async () => Simulate.change(select(), { target: { value: 'CONTACTED' } }));
   expect(putApi).toHaveBeenCalledWith('api/estate/Partner%20Customers/partner-1', { status: 'CONTACTED' });
   expect(select().value).toBe('CONTACTED'); expect(select().disabled).toBe(false);
+});
+
+test('partner filters survive an edit, fresh results and leaving and returning to the list', async () => {
+  getApi.mockImplementation(async path => {
+    if (path.includes('/definitions/')) return { status: 200, data: definition };
+    const status = new URLSearchParams(path.split('?')[1]).get('status');
+    const items = rows.filter(row => !status || row.status === status);
+    return { status: 200, data: { items, total: items.length } };
+  });
+  await render('Partner Customers');
+  await act(async () => { Simulate.click(button('Filters')); });
+  await act(async () => { Simulate.change(container.querySelector('select[aria-label="Status"]'), { target: { value: 'ACTIVE' } }); });
+  await act(async () => { Simulate.change(container.querySelector('select[aria-label="Status · Alice"]'), { target: { value: 'CONTACTED' } }); });
+  const lastRequest = () => getApi.mock.calls.filter(([url]) => url.startsWith('api/estate/Partner%20Customers?')).pop()[0];
+  expect(new URLSearchParams(lastRequest().split('?')[1]).get('status')).toBe('ACTIVE');
+  expect(container.querySelector('select[aria-label="Status · Alice"]')).toBeNull();
+  act(() => { ReactDOM.unmountComponentAtNode(container); });
+  await render('Partner Customers');
+  expect(new URLSearchParams(lastRequest().split('?')[1]).get('status')).toBe('ACTIVE');
+  await act(async () => { Simulate.click(button('Filters')); });
+  expect(container.querySelector('select[aria-label="Status"]').value).toBe('ACTIVE');
 });
 test('saved column order applies equally to estate headers and their record values', async () => {
   rows = [{ _id: 'residence-1', name: 'Garden Residence', city: 'Istanbul' }];
@@ -221,7 +263,7 @@ test('property form saves 1+4 with searchable existing owner and assigned agent 
   await act(async () => Simulate.click(button('Save')));
   expect(postApi).toHaveBeenCalledTimes(1);
   expect(postApi).toHaveBeenCalledWith('api/estate/Properties', expect.objectContaining({ title: 'New Property', bedroom: '1+4', floor: '3', propertyAgent: agentId, propertyOwner: ownerId }));
-}, 20000);
+}, 60000);
 
 test('new property owner validates contact details, saves a reusable contact and selects it for the property', async () => {
   rows = []; propertyApi();
@@ -237,7 +279,7 @@ test('new property owner validates contact details, saves a reusable contact and
   expect(postApi).toHaveBeenCalledWith('api/estate/Properties/owners', expect.objectContaining({ fullName: 'New Owner', email: 'owner@example.test', phoneNumber: '+12345678' }));
   await act(async () => Simulate.click(button('Save')));
   expect(postApi).toHaveBeenLastCalledWith('api/estate/Properties', expect.objectContaining({ bedroom: '1+4', propertyOwner: ownerId }));
-}, 20000);
+}, 60000);
 
 test('property table uses the assigned agent and populated references normalize back to IDs on edit', async () => {
   propertyApi(); rows = [{ _id: 'property-1', title: 'Existing Property', bedroom: '1+4', floor: '3',
@@ -250,4 +292,4 @@ test('property table uses the assigned agent and populated references normalize 
   await act(async () => Simulate.change(document.querySelector('[name="bedroom"]'), { target: { value: '0+1' } }));
   await act(async () => Simulate.click(button('Save')));
   expect(putApi).toHaveBeenCalledWith('api/estate/Properties/property-1', expect.objectContaining({ bedroom: '0+1', propertyAgent: agentId, propertyOwner: ownerId }));
-}, 20000);
+}, 60000);

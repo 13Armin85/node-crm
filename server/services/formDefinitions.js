@@ -183,7 +183,8 @@ async function getDefinition(moduleName) {
 }
 function opportunityFields(definition) {
   if (definition.moduleName !== 'Opportunities') return definition;
-  const fields = definition.fields.map(item => item.name === 'probability' ? { ...item, readOnly: true } : item);
+  const fields = definition.fields.map(item => item.name === 'probability' ? { ...item, readOnly: true }
+    : item.name === 'salesStage' && item.kind === 'SYSTEM_FIELD' ? { ...item, allowUnlistedOptions: true } : item);
   return { ...definition, fields };
 }
 function catalogFields(definition) {

@@ -5,6 +5,7 @@ import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
 import { createPortal } from 'react-dom';
 import { FiArrowUpRight, FiBriefcase, FiCalendar, FiCheckCircle, FiColumns, FiGrid, FiLayers, FiUser, FiXCircle } from 'react-icons/fi';
 import { tr } from 'i18n/runtime';
+import { useMemo, useState } from 'react';
 
 export const defaultSalesStages = ['Prospecting', 'Qualification', 'Needs Analysis', 'Value Proposition',
   'Identifying Decision Makers', 'Perception Analysis', 'Proposal/Price Quote', 'Negotiation/Review', 'Closed/Won', 'Closed/Lost']
@@ -15,23 +16,35 @@ const tones = ['blue', 'violet', 'amber', 'cyan', 'rose'];
 const stageTone = (value, index) => /(^|[/\s])won$/i.test(value) ? 'green'
   : /(^|[/\s])lost$/i.test(value) ? 'rose' : tones[index % tones.length];
 const locale = () => ({ fa: 'fa-IR', tr: 'tr-TR' }[localStorage.getItem('crm-language')] || 'en-US');
+const amountFormatters = new Map();
+const dateFormatters = new Map();
 const formatAmount = record => {
   const amount = record.opportunityAmount === '' || record.opportunityAmount == null ? record.amount : record.opportunityAmount;
   if (amount === '' || amount == null || !Number.isFinite(Number(amount))) return null;
   const currency = record.currency === '$' ? 'USD' : (record.currency || 'TRY').toUpperCase();
   try {
-    return new Intl.NumberFormat(locale(), { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(amount));
+    const key = locale() + ':' + currency;
+    if (!amountFormatters.has(key)) amountFormatters.set(key, new Intl.NumberFormat(locale(), { style: 'currency', currency, maximumFractionDigits: 2 }));
+    return amountFormatters.get(key).format(Number(amount));
   } catch {
     return new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(Number(amount)) + ' ' + currency;
   }
 };
 const closeDate = value => {
   const date = value ? new Date(value) : null;
+  if (!dateFormatters.has(locale())) dateFormatters.set(locale(), new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }));
   return date && Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date) : null;
+    ? dateFormatters.get(locale()).format(date) : null;
 };
 
 export default function OpportunityKanban({ records = [], stages = [], leadStages = [], canMove, savingId, onStageChange, onView }) {
+  const [visibleCounts, setVisibleCounts] = useState({});
+  const showMore = key => setVisibleCounts(counts => ({ ...counts, [key]: (counts[key] || 20) + 20 }));
+  const { groups, unknown } = useMemo(() => {
+    const groups = new Map(stages.map(stage => [stage.value, []])), unknown = [];
+    for (const record of records) (groups.get(stageValue(record)) || unknown).push(record);
+    return { groups, unknown };
+  }, [records, stages]);
   const card = (record, tone, dragging = false) => {
     const amount = formatAmount(record);
     const date = closeDate(record.expectedCloseDate);
@@ -72,7 +85,6 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
       </Box>
     </Box>;
   };
-  const unknown = records.filter(record => !stages.some(stage => stage.value === stageValue(record)));
   return <Box className="crm-opportunity-board">
     <Flex className="crm-opportunity-board__intro" justify="space-between" align="center" gap={3} wrap="wrap">
       <Box><Text className="crm-opportunity-board__title"><FiColumns aria-hidden="true" />{tr('pipeline.salesPipeline')}</Text>
@@ -85,7 +97,7 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
       <Box className="crm-opportunity-kanban">
         <Flex className="crm-opportunity-board__track">
           {stages.map((stage, stageIndex) => {
-            const items = records.filter(record => stageValue(record) === stage.value);
+            const items = groups.get(stage.value);
             const tone = stageTone(stage.value, stageIndex);
             const StageIcon = tone === 'green' ? FiCheckCircle : /lost$/i.test(stage.value) ? FiXCircle : FiLayers;
             return <Box as="section" className="crm-opportunity-column" data-stage={stage.value} data-tone={tone}
@@ -103,7 +115,7 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
                     <FiLayers aria-hidden="true" /><Text>{tr('pipeline.emptyStage')}</Text>
                     <Text>{tr('pipeline.emptyHint')}</Text>
                   </Box>}
-                  {items.map((record, index) => <Draggable key={record._id} draggableId={String(record._id)} index={index}
+                  {items.slice(0, visibleCounts[stage.value] || 20).map((record, index) => <Draggable key={record._id} draggableId={String(record._id)} index={index}
                     isDragDisabled={!canMove(record) || savingId === record._id}>
                     {(drag, snapshot) => {
                       const element = <Box className="crm-opportunity-draggable" ref={drag.innerRef}
@@ -112,6 +124,7 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
                     }}
                   </Draggable>)}
                   {provided.placeholder}
+                  {items.length > (visibleCounts[stage.value] || 20) && <Button size="sm" variant="outline" onClick={() => showMore(stage.value)}>{tr('Show more')}</Button>}
                 </Box>}
               </Droppable>
             </Box>;
@@ -121,7 +134,8 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
     </DragDropContext>
     {!!unknown.length && <Box className="crm-opportunity-unassigned">
       <Text as="h3"><FiLayers aria-hidden="true" />{tr('pipeline.noStage')} <span>{unknown.length.toLocaleString(locale())}</span></Text>
-      <Flex gap={4} flexWrap="wrap">{unknown.map(record => <Box key={record._id} width="300px" maxW="100%">{card(record, 'blue')}</Box>)}</Flex>
+      <Flex gap={4} flexWrap="wrap">{unknown.slice(0, visibleCounts.__unknown || 20).map(record => <Box key={record._id} width="300px" maxW="100%">{card(record, 'blue')}</Box>)}</Flex>
+      {unknown.length > (visibleCounts.__unknown || 20) && <Button size="sm" variant="outline" onClick={() => showMore('__unknown')}>{tr('Show more')}</Button>}
     </Box>}
   </Box>;
 }

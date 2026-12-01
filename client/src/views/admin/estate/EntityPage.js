@@ -5,7 +5,7 @@ import TableTools, { useVisibleColumns } from 'components/table/TableTools';
 import RecordImportDialog from 'components/table/RecordImportDialog';
 import { exportSpreadsheet } from 'utils/spreadsheet';
 import FormFeedback from 'components/dynamicForm/FormFeedback';
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert, AlertIcon, Box, Button, Flex, FormControl, FormLabel, Grid, GridItem, Heading, Icon, IconButton, Input,
   InputGroup, InputLeftElement, Modal, ModalBody, ModalCloseButton,
@@ -29,6 +29,7 @@ import SharedRecordBadge from "components/SharedRecordBadge";
 import PropertyStatusBadge from "components/PropertyStatusBadge";
 import { entityExportColumns, loadAllExportRows } from "utils/exportRecords";
 import PropertyOwnerField from './PropertyOwnerField';
+import useListSetting from 'components/search/useListSetting';
 import { normalizeFormValues } from 'utils/managedForm';
 import { formLabel } from 'utils/formValue';
 import RecordValue from 'components/relations/RecordValue';
@@ -48,6 +49,7 @@ export const propertySections = [
   { id: 'files', title: 'estate.section.files', fields: ['files'] },
 ];
 
+const EMPTY_FILTERS = {};
 export function EntityPage({ moduleName }) {
   const outerEditing = useRecordEditing();
   const { t, language, direction } = useLanguage();
@@ -59,13 +61,13 @@ export function EntityPage({ moduleName }) {
   const { definition, definitionError } = useFormDefinition(moduleName);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({});
-  const [sort, setSort] = useState("createdDate");
-  const [order, setOrder] = useState("desc");
+  const [page, setPage] = useListSetting(moduleName, 'page', 1);
+  const [pageSize, setPageSize] = useListSetting(moduleName, 'pageSize', 20);
+  const [query, setQuery] = useListSetting(moduleName, 'query', '');
+  const [search, setSearch] = useState(query);
+  const [filters, setFilters] = useListSetting(moduleName, 'filters', EMPTY_FILTERS);
+  const [sort, setSort] = useListSetting(moduleName, 'sort', 'createdDate');
+  const [order, setOrder] = useListSetting(moduleName, 'order', 'desc');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -83,19 +85,24 @@ export function EntityPage({ moduleName }) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  const fetchVersion = useRef(0);
   const fetchData = useCallback(async () => {
+    const version = ++fetchVersion.current;
     setBusy(true);
     setError("");
     const params = new URLSearchParams({ q: search, page, limit: pageSize, sort, order, ...filters });
     const result = await getApi(`${base}?${params}`);
+    if (version !== fetchVersion.current) return;
     if (result.status === 200) {
       setItems(result.data.items);
       setTotal(result.data.total);
+      const lastPage = Math.max(1, Math.ceil(result.data.total / pageSize));
+      if (page > lastPage) setPage(lastPage);
     } else setError(result.data?.code || "serverError");
     setBusy(false);
   }, [base, search, page, pageSize, sort, order, filters]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { fetchData(); return () => { ++fetchVersion.current; }; }, [fetchData]);
 
   useEffect(() => {
     let active = true;
@@ -111,15 +118,17 @@ export function EntityPage({ moduleName }) {
 
   useEffect(() => { if (definitionError) setError('serverError'); }, [definitionError]);
 
-  let initialValues = record || {};
-  if (definition) {
-    for (const field of definition.fields) {
-      if (getIn(initialValues, fieldPath(field)) === undefined && field.defaultValue !== undefined) {
-        initialValues = setIn(initialValues, fieldPath(field), field.defaultValue);
+  const initialValues = useMemo(() => {
+    let values = record || {};
+    if (definition) {
+      for (const field of definition.fields) {
+        if (getIn(values, fieldPath(field)) === undefined && field.defaultValue !== undefined) {
+          values = setIn(values, fieldPath(field), field.defaultValue);
+        }
       }
     }
-  }
-  initialValues = normalizeFormValues(definition, initialValues);
+    return normalizeFormValues(definition, values);
+  }, [record, definition]);
 
   const formik = useFormik({
     initialValues,
@@ -143,7 +152,7 @@ export function EntityPage({ moduleName }) {
 
   const open = (item, view) => { setError(""); setRecord(item); setReadOnly(view); };
   const filterNames = moduleName === "Properties"
-    ? ["category", "subtype", "transactionType", ...((definition?.fields || []).filter(field => field.name === 'suitableFor' || (field.kind === 'CUSTOM_FIELD' && (['مناسب', 'مناسب برای'].includes(field.label?.fa?.trim()) || /^(suitable( for)?|avalable)$/i.test(field.label?.en?.trim() || '')))).map(fieldPath)), "district", "neighborhood", "residence", "bedroom", "buildingAge", "occupancyStatus", "floor", "area.type", "sale.status"]
+    ? ["propertyAgent", "category", "subtype", "transactionType", ...((definition?.fields || []).filter(field => field.name === 'suitableFor' || (field.kind === 'CUSTOM_FIELD' && (['مناسب', 'مناسب برای'].includes(field.label?.fa?.trim()) || /^(suitable( for)?|avalable)$/i.test(field.label?.en?.trim() || '')))).map(fieldPath)), "district", "neighborhood", "residence", "bedroom", "buildingAge", "occupancyStatus", "floor", "area.type", "sale.status"]
     : moduleName === "Partner Customers" ? ["customerType", "status", "district"] : ["city", "district", "constructionStatus", "price.currency", "paymentMethod"];
   const name = (item) => formLabel(item) || t('Record unavailable');
   const pageCount = Math.max(1, Math.ceil(total / pageSize));

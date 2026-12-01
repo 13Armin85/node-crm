@@ -81,3 +81,18 @@ test('removed system fields stay hidden and changed widget types use their confi
   expect(view).toContain('Updated notes');
   expect(view).toContain('Existing notes');
 });
+
+test('production Chakra selects use the latest configured stages and preserve a historical value', () => {
+  const definition = { moduleName: 'Opportunities', fields: [{ name: 'salesStage', kind: 'SYSTEM_FIELD', type: 'select', allowUnlistedOptions: true,
+    options: [{ value: 'CUSTOM_NEW', label: { en: 'New sales stage' } }] }] };
+  const displayName = Select.displayName;
+  Select.displayName = undefined;
+  try {
+    const view = renderToStaticMarkup(<ManagedFormLayout moduleName="Opportunities" definition={definition} formik={{ values: { salesStage: 'Historical stage' } }}>
+      <GridItem><Select name="salesStage" value="Historical stage" onChange={() => {}}><option value="Prospecting">Old hardcoded option</option></Select></GridItem>
+    </ManagedFormLayout>);
+    expect(view).toContain('New sales stage');
+    expect(view).toMatch(/<option[^>]*selected=""[^>]*>Historical stage<\/option>/);
+    expect(view).not.toContain('Old hardcoded option');
+  } finally { Select.displayName = displayName; }
+});

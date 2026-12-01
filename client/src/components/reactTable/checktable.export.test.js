@@ -28,6 +28,26 @@ const render = props => act(() => {
   ReactDOM.render(<Provider store={store}><ChakraProvider><CommonCheckTable pageHeader={false} title="Reports" allData={data} columnData={columns} tableCustomFields={[]} AdvanceSearch={false} addBtn={false} {...props} /></ChakraProvider></Provider>, container);
 });
 
+test('search remains applied to updated, deleted and newly fetched rows after the table remounts', async () => {
+  const store = configureStore({ reducer: { advanceSearchData: reducer } });
+  const display = records => act(() => { ReactDOM.render(<Provider store={store}><ChakraProvider><CommonCheckTable pageHeader={false} title="Reports" allData={records} columnData={columns} tableCustomFields={[]} AdvanceSearch={false} addBtn={false} /></ChakraProvider></Provider>, container); });
+  display(data);
+  act(() => { Simulate.change(container.querySelector('.crm-table-search input'), { target: { value: 'Alpha' } }); });
+  expect(container.querySelector('tbody').textContent).toContain('Alpha');
+  expect(container.querySelector('tbody').textContent).not.toContain('Beta');
+  display([{ ...data[0], name: 'Alpha edited' }, ...data.slice(1)]);
+  expect(container.querySelector('tbody').textContent).toContain('Alpha edited');
+  act(() => { ReactDOM.unmountComponentAtNode(container); });
+  display(data.slice(1));
+  expect(container.querySelector('.crm-table-search input').value).toBe('Alpha');
+  expect(container.querySelector('tbody').textContent).not.toContain('Beta');
+  display([...data.slice(1), { _id: 'new', name: 'Alpha new', amount: 50 }]);
+  expect(container.querySelector('tbody').textContent).toContain('Alpha new');
+  const clear = [...container.querySelectorAll('button')].find(button => button.textContent.trim() === 'Clear');
+  act(() => { Simulate.click(clear); });
+  expect(container.querySelector('tbody').textContent).toContain('Beta');
+});
+
 test('table cells resolve references in both default cells and custom clickable content', async () => {
   const userId = '6ad5cede20944f7bf63f495d', opportunityId = '6ae1b409f48a9ea51d6dc631';
   getApi.mockImplementation(async url => ({ status: 200, data: [{ label: url.includes('Users') ? 'Assigned Agent' : 'Villa Sale' }] }));

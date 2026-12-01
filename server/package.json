@@ -14,7 +14,8 @@
     "seed:local-users": "node scripts/seed-local-users.js",
     "provision:developer": "node scripts/provision-developer.js",
     "seed:demo": "node scripts/seed-demo-data.js",
-    "reset:data": "node scripts/reset-crm-data.js"
+    "reset:data": "node scripts/reset-crm-data.js",
+    "backup:database": "node scripts/backup-database.js"
   },
   "author": "",
   "license": "ISC",

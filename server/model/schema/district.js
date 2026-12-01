@@ -8,5 +8,5 @@ const schema = new mongoose.Schema({
   deleted: { type: Boolean, default: false },
 }, { timestamps: { createdAt: 'createdDate', updatedAt: 'updatedDate' } });
 schema.pre('validate', function () { this.normalizedName = normalize(this.name); });
-schema.index({ normalizedName: 1 }, { unique: true, partialFilterExpression: { deleted: false } });
+schema.index({ normalizedName: 1 }, { name: 'normalizedName_lookup' });
 module.exports = mongoose.model('Districts', schema, 'Districts');

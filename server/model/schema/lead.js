@@ -6,6 +6,8 @@ const fetchSchemaFields = async () => {
 };
 
 const leadSchema = new mongoose.Schema({
+    leadName: String,
+    leadLastName: String,
     assignUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     conversion: { type: mongoose.Schema.Types.Mixed, default: {} },

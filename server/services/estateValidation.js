@@ -30,7 +30,7 @@ function validateValue(field, value) {
   } else {
     if (typeof value !== 'string' || value.length > 20000) fail(field.name);
     if (field.required && !value.trim()) fail(field.name, 'required');
-    if (['select', 'radio'].includes(field.type) && !field.relation && !(isRoomPlanField(field) && field.options?.some(option => roomPlanMatches(option.value, value)))) oneOf(value, field.options?.map(o => o.value) || [], field.name);
+    if (['select', 'radio'].includes(field.type) && !field.relation && !field.allowUnlistedOptions && !(isRoomPlanField(field) && field.options?.some(option => roomPlanMatches(option.value, value)))) oneOf(value, field.options?.map(o => o.value) || [], field.name);
     if (field.relation && !objectId(value)) fail(field.name);
     if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) fail(field.name);
     if (field.type === 'phone' && !/^[+\d\s().-]{3,30}$/.test(value)) fail(field.name);

@@ -128,7 +128,7 @@ const index = async (req, res) => {
         .send({ success: false, message: "Model not found" });
     }
 
-    const allData = await ExistingModel.find({ deleted: false, ...(req.formAccessScope || require('../../middelwares/permissions').scope(req, collectionName)) });
+    const allData = await ExistingModel.find({ deleted: false, ...(req.formAccessScope || require('../../middelwares/permissions').scope(req, collectionName)) }).lean();
 
     return res.status(200).json({ data: allData });
   } catch (err) {

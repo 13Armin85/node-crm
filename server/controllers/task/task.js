@@ -104,7 +104,7 @@ const validateReferences = async (data) => {
         if (!isValidId(data[key])) return `Invalid ${key} value`;
     }
     if (data.assignedToUser) {
-        const exists = await User.exists({ _id: data.assignedToUser, deleted: false });
+        const exists = await User.exists({ _id: data.assignedToUser, ...require('../../services/userDirectory').activeUsers() });
         if (!exists) return 'Assigned user was not found';
     }
     return null;
@@ -160,7 +160,7 @@ const assignees = async (req, res) => {
         const user = await currentUser(req);
         if (!user) return res.status(401).json({ message: 'Authentication failed' });
         if (!isAdmin(user)) return res.status(403).json({ message: 'Only administrators and developers can assign tasks to other users' });
-        const users = await User.find({ deleted: false }).select('_id firstName lastName username role').sort({ firstName: 1, lastName: 1 });
+        const users = await require('../../services/userDirectory').listUsers();
         res.status(200).json(users);
     } catch (error) {
         res.status(500).json({ message: 'Failed to load users', error: error.message });

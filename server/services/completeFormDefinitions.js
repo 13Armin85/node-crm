@@ -18,6 +18,7 @@ module.exports = ({ field, options, required }) => {
   return {
     Leads: [
       f('leadName', 'text', 'Lead Name', 'نام سرنخ'),
+      field('leadLastName', 'text', 'Lead Last Name', 'نام خانوادگی سرنخ', 'Müşteri Adayı Soyadı'),
       choice('leadStatus', 'Lead Status', 'وضعیت سرنخ', leadStatuses),
       f('leadEmail', 'email', 'Lead Email', 'ایمیل سرنخ'),
       f('leadMobile', 'phone', 'Lead Mobile', 'موبایل سرنخ'),

@@ -19,7 +19,11 @@ export function useFormDefinition(moduleName, enabled = true) {
       try {
         const result = await getApi(`api/estate/definitions/${encodeURIComponent(moduleName)}`);
         if (!active || current !== request) return;
-        if (result.status === 200) { setDefinition(prepareLeadDefinition(result.data)); setDefinitionError(false); }
+        if (result.status === 200) {
+          const next = prepareLeadDefinition(result.data);
+          setDefinition(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+          setDefinitionError(false);
+        }
         else setDefinitionError(true);
       } catch (_) { if (active && current === request) setDefinitionError(true); }
     };
@@ -60,7 +64,7 @@ export function normalizeFormValues(definition, values) {
     else if (isRoomPlanField(field)) next = field.options?.find(option => roomPlanMatches(option.value, value))?.value || value;
     else if (['number', 'currency'].includes(field.type) && value !== '' && value != null) next = Number(value);
     else if (field.type === 'phone' && typeof value === 'number') next = String(value);
-    normalized = setIn(normalized, path, next);
+    if (next !== value && !(Array.isArray(next) && Array.isArray(value) && next.length === value.length && next.every((item, index) => item === value[index]))) normalized = setIn(normalized, path, next);
   }
   return definition?.moduleName === 'Leads' ? normalizeLeadRelations(normalized) : normalized;
 }
@@ -104,7 +108,9 @@ export function validateFormValues(definition, values) {
     else if (field.type === 'email') invalid = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
     else if (field.type === 'phone') invalid = !/^[+\d\s().-]{3,30}$/.test(value);
     else if (['date', 'datetime'].includes(field.type)) invalid = !Number.isFinite(Date.parse(value));
-    else if (['select', 'radio', 'multiselect'].includes(field.type)) invalid = (Array.isArray(value) ? value : [value]).some(item => !field.options?.some(option => isRoomPlanField(field) ? roomPlanMatches(option.value, item) : option.value === item));
+    else if (['select', 'radio', 'multiselect'].includes(field.type)) invalid = field.allowUnlistedOptions
+      ? typeof value !== 'string' || value.length > 20000
+      : (Array.isArray(value) ? value : [value]).some(item => !field.options?.some(option => isRoomPlanField(field) ? roomPlanMatches(option.value, item) : option.value === item));
     if (invalid) errors = setIn(errors, path, 'invalid');
   }
   return errors;

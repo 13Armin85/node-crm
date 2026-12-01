@@ -24,5 +24,5 @@ function searchCondition(fields, query, numericFields = []) {
 }
 const optionLabel = item => item.opportunityName || item.title || item.name || item.companyName || item.fullName ||
   [item.firstName, item.lastName].filter(Boolean).join(' ') || item.username || item.email ||
-  item.leadName || item.folderName || item.propertyType || '—';
+  require('./personNames').leadFullName(item) || item.folderName || item.propertyType || '—';
 module.exports = { searchCondition, optionLabel };

@@ -202,6 +202,14 @@ test('lead conversion preserves data, moves history, enforces ownership and resu
     assert.equal(updated.get('fullName'), 'Existing Contact'); assert.equal(updated.get('email'), lead.leadEmail);
     assert.equal(updated.convertedLeads[0].values.leadName, lead.leadName);
   });
+  await t.test('a matching contact name with different identifiers does not block conversion', async () => {
+    const lead = await makeLead();
+    await Contact.create({ fullName: lead.leadName, email: 'same-name-' + lead._id + '@example.test', createBy: actor._id });
+    const converted = await api(lead._id, 'contact');
+    assert.equal(converted.status, 200, JSON.stringify(converted));
+    assert.equal((await Lead.findById(lead._id)).deleted, true);
+    assert.equal(await Contact.countDocuments({ fullName: lead.leadName }), 2);
+  });
   await t.test('invalid modes, ownership and duplicate contact failures preserve source', async () => {
     const lead = await makeLead();
     assert.equal((await api(lead._id, 'invalid')).status, 400);

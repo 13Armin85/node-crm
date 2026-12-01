@@ -1,5 +1,10 @@
 const leadFields = [
   {
+    name: 'leadLastName', label: 'Lead Last Name', type: 'text', backendType: 'String',
+    fixed: true, delete: false, editable: false, isTableField: true,
+    options: [], validation: [{ require: false, message: '' }],
+  },
+  {
     name: "leadName",
     label: "Lead Name",
     type: "text",

@@ -8,11 +8,9 @@ const phone = value => normalize(value).replace(/[^\d]/g, '').replace(/^00/, '')
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const token = (field, value) => value ? `${field}:${digest(value)}` : null;
 const fieldsFor = moduleName => ({
-  Contacts: ['email', 'phoneNumber', 'mobileNumber', 'fullName', 'firstName', 'lastName'],
-  Leads: ['leadEmail', 'leadPhoneNumber', 'leadMobile', 'leadName'],
-  PartnerCustomers: ['email', 'phone', 'whatsapp', 'taxNumber', 'fullName', 'companyName'],
-  Residences: ['name', 'city', 'district', 'neighborhood', 'address'],
-  Properties: ['title', 'name', 'propertyAddress', 'district', 'neighborhood', 'residence'],
+  Contacts: ['email', 'phoneNumber', 'mobileNumber'],
+  Leads: ['leadEmail', 'leadPhoneNumber', 'leadMobile'],
+  PartnerCustomers: ['email', 'phone', 'whatsapp', 'taxNumber'],
 })[moduleName] || [];
 function identityTokens(moduleName, record) {
   if (record.deleted) return [];
@@ -23,16 +21,6 @@ function identityTokens(moduleName, record) {
     entries.push(token(emailField, normalize(record[emailField])));
     entries.push(...phoneFields.map(field => token('phone', phone(record[field]))));
     if (moduleName === 'PartnerCustomers') entries.push(token('taxNumber', normalize(record.taxNumber)));
-    { // A matching name remains a duplicate even when contact details differ.
-      const nameField = moduleName === 'Contacts' ? 'fullName' : moduleName === 'Leads' ? 'leadName' : record.customerType === 'COMPANY' ? 'companyName' : 'fullName';
-      const name = normalize(record[nameField] || (moduleName === 'Contacts' ? [record.firstName, record.lastName].filter(Boolean).join(' ') : ''));
-      entries.push(token(nameField, name));
-    }
-  } else if (moduleName === 'Residences') {
-    if (normalize(record.name)) entries.push(token('name', JSON.stringify(['name', 'city', 'district', 'neighborhood', 'address'].map(field => normalize(record[field])))));
-  } else if (moduleName === 'Properties') {
-    const name = normalize(record.title || record.name);
-    if (name) entries.push(token('title', JSON.stringify([name, ...['propertyAddress', 'district', 'neighborhood', 'residence'].map(field => normalize(record[field]))])));
   }
   return [...new Set(entries.filter(Boolean))];
 }
@@ -42,7 +30,6 @@ const fieldFor = (key, moduleName, record) => key.split(':')[0] !== 'phone' ? ke
 // The expression is evaluated by MongoDB so legacy number/string fields behave alike.
 // Only likely legacy candidates are loaded; final comparison uses the same normalization as the index.
 function legacyCandidates(moduleName, record) {
-  if (moduleName === 'Contacts' && !normalize(record.fullName)) record = { ...record, fullName: [record.firstName, record.lastName].filter(Boolean).join(' ') };
   const names = fieldsFor(moduleName);
   const candidates = names.filter(field => record[field] != null && normalize(record[field])).map(field => {
     const isPhone = /phone|mobile|whatsapp/i.test(field);
@@ -58,7 +45,6 @@ function legacyCandidates(moduleName, record) {
     const targets = isPhone ? names.filter(name => /phone|mobile|whatsapp/i.test(name)) : [field];
     return { $or: targets.map(target => ({ $expr: { $regexMatch: { input: { $convert: { input: '$' + target, to: 'string', onError: '', onNull: '' } }, regex: '^\\s*' + (isPhone ? '(?:\\+|00)?' : '') + text + '\\s*$', options: 'i' } } })) };
   });
-  if (moduleName === 'Contacts' && record.fullName) candidates.push({ $expr: { $eq: [{ $toLower: { $trim: { input: { $concat: [{ $ifNull: ['$firstName', ''] }, ' ', { $ifNull: ['$lastName', ''] }] } } } }, normalize(record.fullName)] } });
   return candidates;
 }
 async function assertUnique(model, record, excludeId) {
@@ -77,6 +63,10 @@ async function assertUnique(model, record, excludeId) {
 function duplicateRecords(schema, { moduleName }) {
   const identityFields = fieldsFor(moduleName);
   schema.add({ _duplicateKeys: { type: [String], default: undefined, select: false } });
+  const clean = (doc, result) => { if (result) delete result._duplicateKeys; return result; };
+  schema.set('toJSON', { ...schema.get('toJSON'), transform: clean });
+  // Names and titles are labels, including name-only property/residence records.
+  if (!identityFields.length) return;
   // Unique multikey index serializes conflicting writes, including simultaneous imports.
   // Existing rows are checked above without rewriting or deleting user data.
   schema.index({ _duplicateKeys: 1 }, { unique: true, partialFilterExpression: { deleted: false, _duplicateKeys: { $type: 'string' } } });
@@ -115,7 +105,5 @@ function duplicateRecords(schema, { moduleName }) {
     else { next.$unset = { ...next.$unset, _duplicateKeys: 1 }; delete next.$set._duplicateKeys; }
     this.setUpdate(next);
   });
-  const clean = (doc, result) => { if (result) delete result._duplicateKeys; return result; };
-  schema.set('toJSON', { ...schema.get('toJSON'), transform: clean });
 }
 module.exports = { normalize, phone, identityTokens, assertUnique, duplicateError, duplicateRecords };

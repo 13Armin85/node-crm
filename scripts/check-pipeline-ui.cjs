@@ -16,7 +16,7 @@ async function main() {
     createBy: { _id: users[0]._id, firstName: 'Original', lastName: 'Owner' } };
   const field = (name, type = 'text', extra = {}) => ({ name, type, kind: 'SYSTEM_FIELD', enabled: true,
     label: { en: name, fa: name, tr: name }, isView: name === 'leadName', isTableField: true, ...extra });
-  let stageWrites = 0, userWrites = 0;
+  let stageWrites = 0, userWrites = 0, editWrites = 0;
   const api = async (req, url) => {
     const route = decodeURIComponent(url.pathname).replace(/\/$/, '');
     let body = {};
@@ -24,6 +24,11 @@ async function main() {
     if (route.startsWith('/api/opportunity/stage/') && req.method === 'PUT') {
       const deal = deals.find(record => route.endsWith(record._id)); assert(deal);
       assert(stages.includes(body.salesStage)); deal.salesStage = body.salesStage; stageWrites++; return deal;
+    }
+    if (route.startsWith('/api/opportunity/view/')) return deals.find(record => route.endsWith(record._id));
+    if (route.startsWith('/api/opportunity/edit/') && req.method === 'PUT') {
+      const deal = deals.find(record => route.endsWith(record._id)); assert(deal);
+      assert(stages.includes(body.salesStage)); Object.assign(deal, body); editWrites++; return deal;
     }
     if (route.startsWith('/api/user/edit/') && req.method === 'PUT') {
       const user = users.find(record => route.endsWith(record._id)); assert(user);
@@ -117,8 +122,8 @@ async function main() {
 
     await page.setViewport({ width: 1440, height: 1000, isMobile: false, hasTouch: false });
     await page.goto(origin + '/lead', { waitUntil: 'networkidle0' });
-    await page.waitForSelector('[data-testid="lead-owner"]');
-    assert((await page.$eval('[data-testid="lead-owner"]', node => node.textContent)).includes('Original Owner'));
+    await page.waitForSelector('.crm-record-row [data-label="Lead Owner"]');
+    assert((await page.$eval('.crm-record-row [data-label="Lead Owner"]', node => node.textContent)).includes('Original Owner'));
     console.log('PASS: the lead displays its original creator as owner');
     console.log('CHECK: users list and page-two editing');
     await page.goto(origin + '/user', { waitUntil: 'networkidle0' });
@@ -145,6 +150,32 @@ async function main() {
     await page.screenshot({ path: path.join(artifacts, 'user-edit-page-two.png') });
     assert.deepEqual(errors, []);
     console.log('PASS: editing a user on page two keeps that page and shows the global success message');
+
+    await page.goto(origin + '/opportunities', { waitUntil: 'networkidle0' });
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Table').click());
+    await page.waitForSelector('.crm-record-row');
+    await page.click('.crm-record-row .crm-record-menu-button');
+    await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].find(node => node.textContent.trim() === 'Edit').click());
+    await page.waitForSelector('.crm-record-form select[name="salesStage"]', { visible: true });
+    assert.deepEqual(await page.$$eval('.crm-record-form select[name="salesStage"] option', options => options.map(option => option.value).filter(Boolean)), stages);
+    await page.select('.crm-record-form select[name="salesStage"]', 'Discovery');
+    await page.click('.crm-record-form .chakra-modal__footer button');
+    await page.waitForSelector('.crm-record-form', { hidden: true });
+    assert.equal(editWrites, 1);
+    assert.deepEqual(errors, []);
+    console.log('PASS: the production opportunity editor displays and saves configured custom stages');
+
+    deals.push(...Array.from({ length: 1000 }, (_, index) => ({ _id: '60000000000000000000' + String(index).padStart(4, '0'),
+      opportunityName: 'Batch ' + index, salesStage: stages[index % stages.length], createBy: actor._id })));
+    await page.evaluate(() => localStorage.setItem('crm-opportunities-view', 'kanban'));
+    await page.goto(origin + '/opportunities', { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => document.querySelectorAll('.crm-opportunity-card').length === 60);
+    assert.equal(await page.$$eval('.crm-opportunity-column__count', nodes => nodes.reduce((sum, node) => sum + Number(node.textContent), 0)), deals.length);
+    const searchStarted = Date.now();
+    await page.type('.crm-table-search input', 'Batch 999');
+    await page.waitForFunction(() => document.querySelectorAll('.crm-opportunity-card').length === 1 && document.querySelector('.crm-opportunity-card__title').textContent.includes('Batch 999'));
+    assert.deepEqual(errors, []);
+    console.log('PASS: 1,002 opportunities initially render 60 cards; searching also finds an initially undisplayed card (' + (Date.now() - searchStarted) + ' ms interaction)');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

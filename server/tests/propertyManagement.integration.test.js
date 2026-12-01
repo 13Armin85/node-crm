@@ -55,7 +55,7 @@ test('property layouts, assigned agents, reusable owners and lead relationships 
   assert.equal(districtOption.value, 'şişli'); assert.equal(districtOption.label.fa, 'شیشلی');
   const district = await api('POST', '/estate/districts', { name: 'New property district' });
   assert.equal(district.status, 201);
-  assert.equal((await api('POST', '/estate/districts', { name: ' new property district ' })).status, 409);
+  assert.equal((await api('POST', '/estate/districts', { name: ' new property district ' })).status, 201);
   assert.equal((await api('POST', '/estate/districts', { name: String(admin._id) })).status, 400);
   assert.equal((await api('GET', '/estate/districts/options?q=New')).data[0].value, district.data.name);
   const definition = (await api('GET', '/estate/definitions/Properties')).data;
@@ -83,7 +83,8 @@ test('property layouts, assigned agents, reusable owners and lead relationships 
   assert.equal(owner.status, 201, JSON.stringify(owner));
   assert.equal(owner.data.fullName, ownerPayload.fullName);
   assert.equal((await api('POST', '/estate/Properties/owners', ownerPayload)).status, 409);
-  assert.equal(await Contact.countDocuments({ deleted: false }), 1);
+  assert.equal((await api('POST', '/estate/Properties/owners', { ...ownerPayload, email: 'other-owner@example.test', phoneNumber: '+90 555 111 2233' })).status, 201);
+  assert.equal(await Contact.countDocuments({ deleted: false }), 2);
   for (const q of ['Reusable', '5551234567']) {
     const options = await api('GET', '/estate/Contacts/options?q=' + q);
     assert.equal(options.status, 200); assert.equal(options.data[0].value, owner.data._id);
@@ -131,7 +132,7 @@ test('property layouts, assigned agents, reusable owners and lead relationships 
   assert.equal(localizedRooms.status, 200); assert.equal(localizedRooms.data.bedroom, '0+1');
   const second = await api('POST', '/property/add', { ...payload, title: 'Same owner, another property' });
   assert.equal(second.status, 200, JSON.stringify(second)); assert.equal(second.data.propertyOwner, owner.data._id);
-  assert.equal(await Contact.countDocuments({ deleted: false }), 1);
+  assert.equal(await Contact.countDocuments({ deleted: false }), 2);
   const cleared = await api('PUT', '/estate/Properties/' + second.data._id, { propertyAgent: null, propertyOwner: null });
   assert.equal(cleared.status, 200); assert.equal(cleared.data.propertyAgent, null); assert.equal(cleared.data.propertyOwner, null);
 

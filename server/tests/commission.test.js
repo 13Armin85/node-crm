@@ -1,9 +1,16 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { stageProbability, normalizeOpportunity, inferLeadStage, defaultStages } = require('../services/opportunityMetrics');
+const { stageProbability, normalizeOpportunity, inferLeadStage, defaultStages, initialSalesStage } = require('../services/opportunityMetrics');
 const { defaults } = require('../services/formDefinitions');
 const { since } = require('../services/commissionSummary');
 const definition = { moduleName: 'Opportunities', fields: defaults.Opportunities };
+
+test('new conversions use the latest stage options when a former default has been removed', () => {
+  const changed = { fields: [{ name: 'salesStage', defaultValue: 'Removed', options: [{ value: 'New' }] }] };
+  assert.equal(initialSalesStage(changed), 'New');
+  assert.equal(normalizeOpportunity({}, {}, changed).salesStage, 'New');
+  assert.equal(initialSalesStage({ fields: [{ name: 'salesStage', options: [] }] }), '');
+});
 test('opportunity probability follows stage order and terminal outcomes', () => {
   const probabilities = defaultStages.slice(0,-2).map(stage=>stageProbability(stage));
   assert(probabilities.every((value,index)=>index===0||value>probabilities[index-1]));

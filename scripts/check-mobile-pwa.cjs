@@ -51,6 +51,11 @@ async function main() {
     tasks: 1,
     completedTasks: 0,
   }));
+  if (process.env.CRM_RECORD_ACTIONS_CHECK) records.forEach((record, index) => {
+    record.phoneNumber = '+90 555 123 456' + index;
+    record.leadMobile = record.phoneNumber;
+    record.phone = record.phoneNumber;
+  });
   if (process.env.CRM_PAGINATION_CHECK) {
     for (let index = records.length; index < 43; index++) records.push({ ...records[0],
       _id: '1000000000000000' + String(index).padStart(8, '0'),
@@ -171,8 +176,11 @@ async function main() {
         "/api/estate/Residences",
         "/api/estate/Partner Customers",
       ].includes(route)
-    )
-      return { items: process.env.CRM_PAGINATION_CHECK ? records.slice((Number(url.searchParams.get('page') || 1) - 1) * Number(url.searchParams.get('limit') || 20), Number(url.searchParams.get('page') || 1) * Number(url.searchParams.get('limit') || 20)) : records, total: records.length };
+    ) {
+      const matches = process.env.CRM_RECORD_ACTIONS_CHECK && url.searchParams.get('q')
+        ? records.filter(record => record.fullName.toLowerCase().includes(url.searchParams.get('q').toLowerCase())) : records;
+      return { items: process.env.CRM_PAGINATION_CHECK ? matches.slice((Number(url.searchParams.get('page') || 1) - 1) * Number(url.searchParams.get('limit') || 20), Number(url.searchParams.get('page') || 1) * Number(url.searchParams.get('limit') || 20)) : matches, total: matches.length };
+    }
     if (route === "/api/reporting/line-chart")
       return [
         { name: "Tasks", length: 2 },
@@ -652,6 +660,42 @@ async function main() {
       "/email",
       "/email-template",
     ];
+    if (process.env.CRM_RECORD_ACTIONS_CHECK) {
+      await session('developer', 'fa');
+      for (const width of [320, 390]) {
+        await page.setViewport({ width, height: 844, isMobile: true, hasTouch: true });
+        for (const route of ['/contacts', '/lead', '/partner-customers']) {
+          await goto(route);
+          const call = '.crm-phone-actions__button[href^="tel:"]', sms = '.crm-phone-actions__button[href^="sms:"]';
+          await page.waitForSelector(call);
+          const links = await page.$$eval(call + ',' + sms, nodes => nodes.map(node => {
+            const box = node.getBoundingClientRect(); return { href: node.getAttribute('href'), width: box.width, height: box.height, label: node.getAttribute('aria-label') };
+          }));
+          assert(links.some(link => link.href.startsWith('tel:+90555')));
+          assert(links.some(link => link.href.startsWith('sms:+90555')));
+          assert(links.every(link => link.width >= 44 && link.height >= 44 && link.label));
+          await page.type('.crm-table-search input', 'Mobile');
+          await page.waitForFunction(() => document.querySelectorAll('.crm-record-row').length === 1);
+          await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+          await new Promise(resolve => setTimeout(resolve, 500));
+          assert.equal(await page.$eval('.crm-table-search input', input => input.value), 'Mobile');
+          await page.evaluate(() => document.querySelector('a[href="/task"]').click());
+          await page.waitForSelector('.crm-agenda');
+          await page.evaluate(() => window.history.back());
+          await page.waitForSelector('.crm-table-search input');
+          await page.waitForFunction(() => document.querySelector('.crm-table-search input')?.value === 'Mobile' && document.querySelectorAll('.crm-record-row').length === 1);
+          await page.$eval('.crm-table-search input', input => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          await page.waitForFunction(() => document.querySelectorAll('.crm-record-row').length === 2);
+          assert.equal((await geometry()).overflow.length, 0, `${route} phone actions overflow at ${width}px`);
+          console.log(`PASS: ${route} at ${width}px — call/SMS touch targets, fresh filtered rows, navigation and clearing`);
+        }
+      }
+      assert.equal(errors.length, 0, JSON.stringify(errors));
+      return;
+    }
     for (const [width, height, language, role] of [
       [320, 740, "fa", "developer"],
       [390, 844, "en", "admin"],

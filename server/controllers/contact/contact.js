@@ -15,8 +15,9 @@ const index = async (req, res) => {
 
     let allData = await Contact.find(query).populate({
         path: 'createBy',
+        select: 'firstName lastName username',
         match: { deleted: false } // Populate only if createBy.deleted is false
-    }).sort({ createdDate: -1, _id: -1 }).exec()
+    }).sort({ createdDate: -1, _id: -1 }).lean().exec()
 
     const result = allData;
 
@@ -82,7 +83,7 @@ const edit = async (req, res) => {
 const view = async (req, res) => {
     try {
         let contact = await Contact.findOne({ _id: req.params.id })
-            .populate({ path: 'relatedLeads', select: 'leadName leadStatus leadEmail', match: readScope(req, req.actor, 'Leads', { deleted: false }) })
+            .populate({ path: 'relatedLeads', select: 'leadName leadLastName leadStatus leadEmail', match: readScope(req, req.actor, 'Leads', { deleted: false }) })
             .populate({ path: 'relatedOpportunities', select: 'opportunityName salesStage amount', match: readScope(req, req.actor, 'Opportunities', { deleted: false }) })
             .populate('relatedProperties', 'title name status price')
             .populate({ path: 'partnerCustomer', select: 'fullName companyName phone email', match: readScope(req, req.actor, 'Partner Customers', { deleted: false }) });

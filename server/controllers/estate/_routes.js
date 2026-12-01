@@ -21,10 +21,10 @@ const { notifyRecordActivity } = require('../../services/notifications');
 const router = express.Router();
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const modules = {
-  Properties: { model: Property, search: ['title', 'district', 'neighborhood', 'propertyType', 'propertyAddress'], sort: ['title', 'price.amount', 'createdDate'], filters: ['category', 'subtype', 'transactionType', 'suitableFor', 'district', 'neighborhood', 'residence', 'bedroom', 'buildingAge', 'occupancyStatus', 'floor', 'area.type', 'sale.status'] },
+  Properties: { model: Property, search: ['title', 'district', 'neighborhood', 'propertyType', 'propertyAddress'], sort: ['title', 'price.amount', 'createdDate'], filters: ['propertyAgent', 'category', 'subtype', 'transactionType', 'suitableFor', 'district', 'neighborhood', 'residence', 'bedroom', 'buildingAge', 'occupancyStatus', 'floor', 'area.type', 'sale.status'] },
   'Partner Customers': { model: PartnerCustomer, search: ['fullName', 'companyName', 'phone', 'email'], sort: ['fullName', 'companyName', 'createdDate'], filters: ['customerType', 'status', 'district'] },
   Residences: { model: Residence, search: ['name', 'developer', 'city', 'district', 'neighborhood', 'address'], sort: ['name', 'price.amount', 'createdDate'], filters: ['category', 'transactionType', 'city', 'district', 'neighborhood', 'constructionStatus', 'occupancyStatus', 'sale.status', 'price.currency', 'paymentMethod'] },
-  Leads: { model: Lead, search: ['leadName', 'leadEmail', 'leadPhoneNumber'], sort: ['leadName', 'createdDate'], filters: [] },
+  Leads: { model: Lead, search: ['leadName', 'leadLastName', 'leadEmail', 'leadMobile', 'leadPhoneNumber'], sort: ['leadName', 'createdDate'], filters: [] },
 };
 const fileSchema = new mongoose.Schema({ contentHash: String, name: String, storageName: String, mimeType: String, size: Number, uploadedAt: Date, createBy: mongoose.Schema.Types.ObjectId });
 fileSchema.index({ createBy: 1, contentHash: 1 }, { unique: true, partialFilterExpression: { contentHash: { $type: 'string' } } });
@@ -110,14 +110,14 @@ const permission = action => (req, res, next) => permit(req.params.module, actio
 const relationModules = {
   ...modules,
   Users: { model: require('../../model/schema/user'), search: ['firstName', 'lastName', 'username', 'phoneNumber'] },
-  Contacts: { model: require('../../model/schema/contact').Contact, search: ['fullName', 'firstName', 'lastName', 'email', 'phoneNumber'] },
+  Contacts: { model: require('../../model/schema/contact').Contact, search: ['fullName', 'firstName', 'lastName', 'email', 'phoneNumber', 'mobileNumber', 'convertedLeads.values.leadName', 'convertedLeads.values.leadLastName', 'convertedLeads.values.leadEmail', 'convertedLeads.values.leadMobile', 'convertedLeads.values.leadPhoneNumber'] },
   Quotes: { model: require('../../model/schema/quotes'), search: ['title', 'quoteNumber'] },
-  Opportunities: { model: require('../../model/schema/opprtunity'), search: ['name', 'opportunityName', 'title'] },
+  Opportunities: { model: require('../../model/schema/opprtunity'), search: ['name', 'opportunityName', 'title', 'convertedLeads.values.leadName', 'convertedLeads.values.leadLastName', 'convertedLeads.values.leadEmail', 'convertedLeads.values.leadMobile', 'convertedLeads.values.leadPhoneNumber', 'convertedContacts.values.fullName', 'convertedContacts.values.firstName', 'convertedContacts.values.lastName', 'convertedContacts.values.email', 'convertedContacts.values.phoneNumber', 'convertedContacts.values.mobileNumber'] },
   Documents: { model: require('../../model/schema/document'), search: ['folderName'] },
 };
 const { searchCondition, optionLabel } = require('../../services/relationSearch');
 // Creating an owner creates an ordinary, reusable contact using the same
-// configured contact fields and duplicate checks as the Contacts section.
+// configured contact fields as the Contacts section.
 router.post('/Properties/owners', permit('Contacts', 'create'), asyncRoute(async (req, res) => {
   if (!can(req.actor, 'Properties', 'create') && !can(req.actor, 'Properties', 'update')) return res.status(403).json({ code: 'forbidden' });
   const definition = await getDefinition('Contacts');
@@ -135,6 +135,12 @@ router.get('/:module/options', permission('view'), asyncRoute(async (req, res) =
     require('../../services/moduleVisibility').canonicalModule(req.params.module);
   const relation = Object.prototype.hasOwnProperty.call(relationModules, requestedModule) ? relationModules[requestedModule] : null;
   if (!relation) return res.status(404).json({ code: 'notFound' });
+  if (requestedModule === 'Users') {
+    if (req.query.id && !objectId(req.query.id)) fail('id');
+    const filter = { ...searchCondition(['firstName', 'lastName', 'username'], req.query.q), ...(req.query.id ? { _id: req.query.id } : {}) };
+    const users = await require('../../services/userDirectory').listUsers(filter);
+    return res.json(users.map(item => ({ value: String(item._id), label: optionLabel(item) })));
+  }
   const numericFields = relation.search.filter(field => relation.model.schema.path(field)?.instance === 'Number'
     || (requestedModule === 'Contacts' && field === 'phoneNumber'));
   const query = { $and: [{ deleted: false }, scope(req, requestedModule), searchCondition(relation.search, req.query.q, numericFields)] };
@@ -149,6 +155,7 @@ router.get('/:module', moduleRequired, permission('view'), asyncRoute(async (req
   const q = String(req.query.q || '').slice(0, 100);
   query.$and.push(...(searchCondition(search, q).$and || []));
   for (const key of filters) if (typeof req.query[key] === 'string' && req.query[key]) query[key] = req.query[key];
+  if (query.propertyAgent && !objectId(query.propertyAgent)) fail('propertyAgent');
   if (req.params.module === 'Properties') {
     const definition = await getDefinition('Properties');
     for (const field of definition.fields.filter(require('../../services/propertySuitability').isSuitabilityField)) {
@@ -222,7 +229,8 @@ async function payload(req, previous = {}) {
       if (!values[field]) continue;
       if (!objectId(values[field])) fail(field);
       const relation = relationModules[moduleName];
-      if (!await relation.model.exists(readScope(req, req.actor, moduleName, { _id: values[field], deleted: false }))) fail(field, 'relationNotFound');
+      const active = moduleName === 'Users' ? require('../../services/userDirectory').activeUsers() : { deleted: false };
+      if (!await relation.model.exists(readScope(req, req.actor, moduleName, { _id: values[field], ...active }))) fail(field, 'relationNotFound');
     }
   }
   if (req.params.module === 'Residences') {
@@ -239,7 +247,6 @@ async function payload(req, previous = {}) {
       if (!Array.isArray(req.body.files) || req.body.files.length > 100) fail('files');
       const ids = req.body.files.map(item => String(item.id || item._id));
       if (new Set(ids).size !== ids.length) throw Object.assign(new InputError('duplicate', 'files'), { status: 409 });
-      if (!Array.isArray(req.body.files) || req.body.files.length > 100) fail('files');
       values.files = [];
       for (const item of req.body.files) {
         const id = item.id || item._id;

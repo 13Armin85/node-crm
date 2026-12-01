@@ -10,9 +10,10 @@ async function convertContact(req) {
   const snapshot = { contactId: String(contact._id), values, fields: definition?.fields || [] };
   const name = contact.fullName || [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email || 'Contact';
   const properties = [...new Set([...(contact.interestProperty || []), ...(contact.relatedProperties || [])].map(String))];
+  const configured = await require('./formDefinitions').getDefinition('Opportunities');
   const payload = { sourceContact: contact._id, contact: contact._id, opportunityName: name,
     accountName: contact.partnerCustomer, properties, assignUser: contact.assignUser || req.actor._id,
-    type: 'New Business', salesStage: 'Prospecting', listedFor: contact.listedFor,
+    type: 'New Business', salesStage: require('./opportunityMetrics').initialSalesStage(configured), listedFor: contact.listedFor,
     description: [contact.message, contact.notesandComments, contact.internalNotesOrComments].filter(Boolean).join('\n\n'),
     customFields: contact.customFields || {}, convertedContacts: [snapshot], convertedLeads: contact.convertedLeads || [],
     createBy: req.actor._id, modifiedBy: req.actor._id, deleted: false };

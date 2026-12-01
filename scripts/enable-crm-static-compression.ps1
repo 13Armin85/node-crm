@@ -13,7 +13,7 @@ $crmCompressionFilter = 'system.webServer/httpCompression'
 $crmPrevious = Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter $crmCompressionFilter -Name 'staticCompressionIgnoreHitFrequency'
 $crmBackup = Join-Path $crmWorkspace 'layout-artifacts/performance-baseline/iis-compression.json'
 if (-not (Test-Path -LiteralPath $crmBackup)) {
-    @{ staticCompressionIgnoreHitFrequency = [bool]$crmPrevious.Value } | ConvertTo-Json | Set-Content -LiteralPath $crmBackup -Encoding UTF8
+    @{ staticCompressionIgnoreHitFrequency = [System.Convert]::ToBoolean($crmPrevious.Value) } | ConvertTo-Json | Set-Content -LiteralPath $crmBackup -Encoding UTF8
 }
 Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter $crmCompressionFilter -Name 'staticCompressionIgnoreHitFrequency' -Value $true
 Write-Output 'Dedicated CRM IIS server configured to compress static files from their first request.'

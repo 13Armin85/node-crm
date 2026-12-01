@@ -407,7 +407,7 @@ const Index = () => {
       ];
       dispatch(setGetTagValues(getValue?.filter((item) => item?.value)));
     }
-  }, [data, location?.state]);
+  }, [location?.state]);
 
   return (
     <div>

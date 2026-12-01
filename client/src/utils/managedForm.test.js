@@ -1,4 +1,10 @@
 import { normalizeFormValues, validateFormValues } from './managedForm';
+import { initialSalesStage } from './opportunityMetrics';
+
+test('new opportunities use current stage choices when the former default was removed', () => {
+  expect(initialSalesStage({ fields: [{ name: 'salesStage', defaultValue: 'Removed', options: [{ value: 'New' }] }] })).toBe('New');
+  expect(initialSalesStage({ fields: [{ name: 'salesStage', options: [] }] })).toBe('');
+});
 
 const contact = '64d33173fd7ff3fa0924a109';
 const partner = '64d33173fd7ff3fa0924a110';

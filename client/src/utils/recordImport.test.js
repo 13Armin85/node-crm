@@ -18,6 +18,7 @@ test('localized choices and structured rows convert without object strings', () 
   const select = field('status', 'select', { options: [{ value: 'ACTIVE', label: { en: 'Active', fa: 'فعال' } }] });
   expect(importCell('فعال', select)).toBe('ACTIVE');
   expect(() => importCell('Unknown', select)).toThrow();
+  expect(importCell('Historical stage', { ...select, name: 'salesStage', allowUnlistedOptions: true })).toBe('Historical stage');
   expect(importCell('[{"qty":2,"rate":0}]', field('items', 'textarea'))).toEqual([{ qty: 2, rate: 0 }]);
 });
 

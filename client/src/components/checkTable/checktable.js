@@ -1,3 +1,4 @@
+import useListFilters from 'components/search/useListFilters';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
 import { useMemo, useState, useEffect } from "react";
 import {
@@ -50,8 +51,7 @@ import Spinner from "components/spinner/Spinner";
 import CustomSearchInput from "../search/search";
 import AdvanceSearchUsingCustomFields from "../search/advanceSearch";
 import DataNotFound from "../notFoundData";
-import moment from "moment";
-import { useSelector, useDispatch } from "react-redux";
+import { useDispatch } from "react-redux";
 import {
   getSearchData,
   setGetTagValues,
@@ -100,37 +100,16 @@ const CommonCheckTable = (props) => {
   const columns = useMemo(() => dataColumn, [dataColumn]);
   const [tempSelectedColumns, setTempSelectedColumns] = useState(dataColumn); // State to track changes
 
-  const searchedDataOut = useSelector(
-    (state) => state?.advanceSearchData?.searchResult,
-  );
-  const searchValue = useSelector(
-    (state) => state?.advanceSearchData?.searchValue,
-  );
-  const getTagValues = useSelector(
-    (state) => state?.advanceSearchData?.getTagValues,
-  );
-  const data = useMemo(
-    () =>
-      (AdvanceSearch ? searchDisplay : displaySearchData)
-        ? AdvanceSearch
-          ? searchedDataOut
-          : searchedData
-        : allData,
-    [
-      (AdvanceSearch ? searchDisplay : displaySearchData)
-        ? AdvanceSearch
-          ? searchedDataOut
-          : searchedData
-        : allData,
-    ],
-  );
-  const searchFields = useMemo(
-    () => normalizeSearchFields(tableCustomFields, allData),
-    [tableCustomFields, allData],
-  );
+  const searchFields = useMemo(() => normalizeSearchFields(tableCustomFields, allData), [tableCustomFields, allData]);
+  const listFilters = useListFilters({ moduleName: props.filterKey || props.moduleName || handleSearchType || title, records: allData, fields: searchFields, columns });
+  const searchValue = listFilters.criteria;
+  const getTagValues = listFilters.tags;
+  const data = listFilters.data;
+  const searchbox = listFilters.query;
+  const setSearchbox = listFilters.setQuery;
   const [manageColumns, setManageColumns] = useState(false);
   const [csvColumns, setCsvColumns] = useState([]);
-  const [searchbox, setSearchbox] = useState("");
+
   const [advaceSearch, setAdvaceSearch] = useState(false);
   const [column, setColumn] = useState("");
   const [gopageValue, setGopageValue] = useState();
@@ -181,47 +160,7 @@ const CommonCheckTable = (props) => {
 
   const handleAdvanceSearch = (values) => {
     dispatch(setSearchValue(values));
-    const searchResult = AdvanceSearch
-      ? dispatch(
-          getSearchData({ values: values, allData: allData, type: title }),
-        )
-      : allData?.filter((item) => {
-          return searchFields.every((field) => {
-            const fieldValue = values[field?.name];
-            const itemValue = item[field?.name];
-
-            if (field.type === "select") {
-              return !fieldValue || itemValue === fieldValue;
-            } else if (field.type === "number") {
-              return (
-                [null, undefined, ""].includes(fieldValue) ||
-                (itemValue !== undefined &&
-                  itemValue.toString().includes(fieldValue.toString()))
-              );
-            } else if (field.type === "date") {
-              const fromDate = values[`from${field?.name}`];
-              const toDate = values[`to${field?.name}`];
-
-              if (!fromDate && !toDate) {
-                return true; // No date range specified
-              }
-
-              const timeItemDate = new Date(itemValue);
-              const timeMomentDate = moment(timeItemDate).format("YYYY-MM-DD");
-
-              return (
-                (!fromDate || timeMomentDate >= fromDate) &&
-                (!toDate || timeMomentDate <= toDate)
-              );
-            } else {
-              // Default case for text, email
-              return (
-                !fieldValue ||
-                itemValue?.toLowerCase()?.includes(fieldValue?.toLowerCase())
-              );
-            }
-          });
-        });
+    if (AdvanceSearch) dispatch(getSearchData({ values, allData, type: listFilters.legacyType || props.searchFilterType || title }));
 
     const getValue = searchFields.reduce((result, field) => {
       if (field?.type === "date") {
@@ -245,8 +184,8 @@ const CommonCheckTable = (props) => {
 
       return result;
     }, []);
+    if (!AdvanceSearch) listFilters.apply(values, getValue);
     dispatch(setGetTagValues(getValue));
-    setSearchedData(searchResult);
     setDisplaySearchData(true);
     setAdvaceSearch(false);
     if (setSearchbox) {
@@ -255,6 +194,8 @@ const CommonCheckTable = (props) => {
   };
 
   const handleClear = () => {
+    listFilters.clear();
+    dispatch(setSearchValue({}));
     setSearchDisplay && setSearchDisplay(false);
     setDisplaySearchData && setDisplaySearchData(false);
     if (searchboxOutside) {
@@ -282,6 +223,7 @@ const CommonCheckTable = (props) => {
     );
     let getValue = [state || undefined].filter((value) => value);
 
+    listFilters.apply(state ? { status: state } : {}, getValue);
     dispatch(setGetTagValues(getValue));
     AdvanceSearch
       ? setSearchedDataOut && setSearchedDataOut(searchResult)
@@ -295,7 +237,7 @@ const CommonCheckTable = (props) => {
 
   useEffect(() => {
     state && findStatus();
-  }, [state, allData]);
+  }, [state]);
 
   let isColumnSelected;
   const toggleColumnVisibility = (columnKey) => {
@@ -428,11 +370,7 @@ const CommonCheckTable = (props) => {
     }
   };
 
-  useEffect(() => {
-    AdvanceSearch
-      ? setSearchedDataOut && setSearchedDataOut(data)
-      : setSearchedData && setSearchedData(data);
-  }, []);
+
 
   useEffect(() => {
     setTempSelectedColumns(dataColumn);
@@ -482,15 +420,14 @@ const CommonCheckTable = (props) => {
               )}
               {customSearch !== false && (
                 <CustomSearchInput
-                  setSearchbox={
-                    setSearchboxOutside ? setSearchboxOutside : setSearchbox
-                  }
+                  queryOnly
+                  setSearchbox={setSearchbox}
                   setDisplaySearchData={
                     setSearchboxOutside
                       ? props.setSearchDisplay
                       : setDisplaySearchData
                   }
-                  searchbox={searchboxOutside ? searchboxOutside : searchbox}
+                  searchbox={searchbox}
                   allData={allData}
                   dataColumn={columns}
                   onSearch={handleSearch}
@@ -514,7 +451,7 @@ const CommonCheckTable = (props) => {
                       onClick={() => setAdvaceSearch(true)}
                     ><LocalizedText text="Advance Search" /></Button>
                   )}
-              {searchDisplay || displaySearchData ? (
+              {listFilters.active || searchDisplay || displaySearchData ? (
                 <Button
                   variant="outline"
                   colorScheme="red"
@@ -537,6 +474,7 @@ const CommonCheckTable = (props) => {
           </GridItem>
           {/* Advance filter */}
           <AdvanceSearchUsingCustomFields
+            searchValues={searchValue}
             setAdvaceSearch={setAdvaceSearch}
             setGetTagValues={setGetTagValues}
             isLoding={isLoding}
@@ -719,8 +657,8 @@ const CommonCheckTable = (props) => {
                     <Tr {...row?.getRowProps()} key={row.id}>
                       {row?.cells?.map((cell, index) => {
                         let data = "";
-                        columnData?.forEach((item) => {
-                          if (cell?.column.Header === item?.Header) {
+                        const item = cell.column;
+                          if (item) {
                             if (
                               item?.cell &&
                               typeof item?.cell === "function"
@@ -780,7 +718,6 @@ const CommonCheckTable = (props) => {
                               );
                             }
                           }
-                        });
                         return (
                           <Td
                             {...cell?.getCellProps()}

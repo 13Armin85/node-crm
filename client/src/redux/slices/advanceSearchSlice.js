@@ -1,24 +1,43 @@
 import { createSlice } from "@reduxjs/toolkit";
 import moment from "moment";
 import { filterTasks } from "services/taskSearch";
+import { listFilterKey } from 'utils/listFilters';
 
 const initialState = {
   searchValue: {},
   getTagValues: [],
   searchResult: [],
+  views: {},
+  activeViewKey: '',
 };
 
 const advanceSearchSlice = createSlice({
   name: "advanceSearchValue",
   initialState,
   reducers: {
+    updateListView(state, action) {
+      const { key, patch } = action.payload;
+      state.views ||= {};
+      state.views[key] = { ...state.views[key], ...patch };
+      if (patch.criteria) state.activeViewKey = key;
+    },
     setSearchValue(state, action) {
       state.searchValue = action.payload;
     },
     setGetTagValues(state, action) {
       state.getTagValues = action.payload;
+      if (state.activeViewKey) {
+        state.views ||= {};
+        state.views[state.activeViewKey] = { ...state.views[state.activeViewKey], tags: action.payload };
+      }
     },
     getSearchData(state, action) {
+      if (action.payload.values) {
+        const key = listFilterKey(action.payload.type);
+        state.views ||= {};
+        state.views[key] = { ...state.views[key], criteria: action.payload.values, legacyType: action.payload.type, query: '' };
+        state.activeViewKey = key;
+      }
       switch (action.payload.type) {
         case "Tasks":
           state.searchResult = filterTasks(action.payload.allData || [], "", action.payload.values || {});
@@ -367,6 +386,6 @@ const advanceSearchSlice = createSlice({
   },
 });
 
-export const { setSearchValue, setGetTagValues, getSearchData } =
+export const { setSearchValue, setGetTagValues, getSearchData, updateListView } =
   advanceSearchSlice.actions;
 export default advanceSearchSlice.reducer;

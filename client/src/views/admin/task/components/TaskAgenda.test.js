@@ -3,6 +3,9 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import { ChakraProvider } from '@chakra-ui/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import reducer from 'redux/slices/advanceSearchSlice';
 import TaskAgenda from './TaskAgenda';
 
 jest.mock('i18n', () => ({ useLanguage: () => ({ t: value => value, language: 'en' }) }));
@@ -15,10 +18,10 @@ const tasks = [
   { _id: 'given', title: 'Delegated visit', start: day(1), status: 'todo', assignedToUser: 'me', createBy: 'admin', assignedToUserName: 'Me User' },
   { _id: 'other', title: 'Other person task', start: day(0), status: 'todo', assignedToUser: 'someone', createBy: 'admin', assignedToUserName: 'Some One' },
 ];
-let container;
-beforeEach(() => { container = document.createElement('div'); document.body.appendChild(container); localStorage.setItem('user', JSON.stringify(me)); });
+let container, store;
+beforeEach(() => { store = configureStore({ reducer: { advanceSearchData: reducer } }); container = document.createElement('div'); document.body.appendChild(container); localStorage.setItem('user', JSON.stringify(me)); });
 afterEach(() => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); localStorage.clear(); });
-const render = props => act(() => { ReactDOM.render(<ChakraProvider><TaskAgenda tasks={tasks} user={me} {...props} /></ChakraProvider>, container); });
+const render = props => act(() => { ReactDOM.render(<Provider store={store}><ChakraProvider><TaskAgenda tasks={tasks} user={me} {...props} /></ChakraProvider></Provider>, container); });
 const row = title => [...container.querySelectorAll('.crm-agenda-row')].find(item => item.textContent.includes(title));
 
 test('rows open details, own tasks can be ticked, delegated tasks stay read-only', async () => {
@@ -79,4 +82,20 @@ test('search finds contacts and assignees, combines filters, and reveals matches
   expect(container.textContent).toContain('taskAgenda.noMatches');
   act(() => Simulate.click(container.querySelector('.crm-agenda__clear')));
   expect(container.querySelectorAll('.crm-agenda-row')).toHaveLength(2);
+});
+
+test('saved task filters and matching future groups survive returning from task details', () => {
+  const filteredTasks = [{ ...tasks[0], priority: 'urgent', status: 'inProgress', start: day(10) }, tasks[1]];
+  render({ tasks: filteredTasks });
+  act(() => { Simulate.change(container.querySelector('input[type="search"]'), { target: { value: 'Own call' } }); });
+  act(() => { Simulate.change(container.querySelector('select[aria-label="Priority"]'), { target: { value: 'urgent' } }); });
+  act(() => { Simulate.change(container.querySelector('select[aria-label="Status"]'), { target: { value: 'inProgress' } }); });
+  act(() => { ReactDOM.unmountComponentAtNode(container); });
+  render({ tasks: filteredTasks });
+  expect(container.querySelector('input[type="search"]').value).toBe('Own call');
+  expect(container.querySelector('select[aria-label="Priority"]').value).toBe('urgent');
+  expect(container.querySelector('select[aria-label="Status"]').value).toBe('inProgress');
+  expect(row('Own call')).toBeDefined(); expect(row('Delegated visit')).toBeUndefined();
+  render({ tasks: [{ ...filteredTasks[0], status: 'completed' }, filteredTasks[1]] });
+  expect(row('Own call')).toBeUndefined(); expect(container.textContent).toContain('taskAgenda.noMatches');
 });

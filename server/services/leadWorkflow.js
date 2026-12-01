@@ -52,7 +52,7 @@ async function reconcile(leadId) {
     await Share.updateOne({ module: 'Leads', recordId: leadId, recipient: owner },
       { $setOnInsert: { sharedBy: lead.assignedBy || lead.createBy } }, { upsert: true });
   }
-  const title = 'تماس با لید ' + (lead.leadName || lead.leadEmail || lead.leadMobile || 'بدون نام');
+  const title = 'تماس با لید ' + (require('./personNames').leadFullName(lead) || lead.leadEmail || lead.leadMobile || 'بدون نام');
   let task = await Task.findOne({ leadCallFor: leadId, deleted: false });
   if (task) {
     if (task.title !== title) await Task.updateOne({ _id: task._id }, { $set: { title, updatedDate: new Date() } });
@@ -76,7 +76,7 @@ async function reconcile(leadId) {
 function leadWorkflow(schema) {
   schema.post('save', async function (doc) { await syncLeadWorkflow(doc._id); });
   schema.post('insertMany', async function (docs) { for (const doc of docs) await syncLeadWorkflow(doc._id); });
-  const relevant = update => ['assignUser', 'leadName', 'deleted'].some(key =>
+  const relevant = update => ['assignUser', 'leadName', 'leadLastName', 'deleted'].some(key =>
     Object.prototype.hasOwnProperty.call(update || {}, key)
       || Object.prototype.hasOwnProperty.call(update?.$set || {}, key)
       || Object.prototype.hasOwnProperty.call(update?.$unset || {}, key));

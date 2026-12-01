@@ -3,6 +3,7 @@ import { getApi } from 'services/api';
 import { useLanguage } from 'i18n';
 import { formLabel, formValue } from 'utils/formValue';
 import { isRoomPlanField, roomPlanMatches } from 'utils/roomPlans';
+import PhoneActions, { isPhoneField } from './PhoneActions';
 
 export const isRecordId = value => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
 const modules = {
@@ -40,6 +41,7 @@ export default function RecordValue({ value, name, field, moduleName }) {
   const { t, language } = useLanguage();
   const relation = moduleName || relationModule(name, field);
   if (value === null || value === undefined || value === '') return <>—</>;
+  if (isPhoneField(name, field) && ['string', 'number'].includes(typeof value)) return <PhoneActions value={value} />;
   if (Array.isArray(value)) return <>{value.map((item, index) => <span key={index}>
     {index > 0 && ', '}<RecordValue value={item} name={name} field={field} moduleName={relation} />
   </span>)}</>;

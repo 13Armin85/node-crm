@@ -7,6 +7,7 @@ import { useLanguage } from 'i18n';
 import { canManageTask } from 'services/taskAccess';
 import { AGENDA_GROUPS, filterAgendaTasks, groupAgendaTasks, initialsOf, taskKind, taskWhen } from 'utils/taskAgenda';
 import { matchesTaskSearch } from 'services/taskSearch';
+import useListSetting from 'components/search/useListSetting';
 import 'assets/css/TaskAgenda.css';
 
 const KIND_ICONS = { call: FiPhone, visit: FiHome, mail: FiMail, meeting: FiUsers, document: FiFileText, payment: FiCreditCard, followup: FiRefreshCw, reminder: FiBell, task: FiCheckSquare };
@@ -91,12 +92,12 @@ const TaskRow = memo(function TaskRow({ task, user, group, locale, t, now, onOpe
 export default function TaskAgenda({ tasks = [], user, isAdmin = false, assignees = [], onOpen, onStatusChange, title, subtitle, actions }) {
   const { t, language } = useLanguage();
   const locale = LOCALES[language] || 'en-GB';
-  const [scope, setScope] = useState('mine');
-  const [advisorId, setAdvisorId] = useState('');
-  const [query, setQuery] = useState('');
-  const [priority, setPriority] = useState('');
-  const [status, setStatus] = useState('');
-  const [open, setOpen] = useState(() => new Set(OPEN_BY_DEFAULT));
+  const [scope, setScope] = useListSetting('Task Agenda', 'scope', 'mine');
+  const [advisorId, setAdvisorId] = useListSetting('Task Agenda', 'advisorId', '');
+  const [query, setQuery] = useListSetting('Task Agenda', 'query', '');
+  const [priority, setPriority] = useListSetting('Task Agenda', 'priority', '');
+  const [status, setStatus] = useListSetting('Task Agenda', 'status', '');
+  const [open, setOpen] = useState(() => new Set(query.trim() || priority || status ? AGENDA_GROUPS : OPEN_BY_DEFAULT));
   const [busyId, setBusyId] = useState('');
   const [completing, setCompleting] = useState(() => new Set());
   const now = useMemo(() => new Date(), [tasks]); // eslint-disable-line react-hooks/exhaustive-deps

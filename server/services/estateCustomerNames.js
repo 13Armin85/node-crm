@@ -6,14 +6,14 @@ async function withCustomerNames(req, records) {
   const rows = Array.isArray(records) ? records : [records];
   const names = new Map();
   for (const { type, field, moduleName, model, select } of [
-    { type: 'LEAD', field: 'lead', moduleName: 'Leads', model: Lead, select: 'leadName leadEmail' },
+    { type: 'LEAD', field: 'lead', moduleName: 'Leads', model: Lead, select: 'leadName leadLastName leadEmail' },
     { type: 'PARTNER_CUSTOMER', field: 'partnerCustomer', moduleName: 'Partner Customers', model: PartnerCustomer, select: 'fullName companyName customerType' },
   ]) {
     const ids = [...new Set(rows.filter(row => ['SOLD', 'RENTED'].includes(row.sale?.status) && row.sale.buyerType === type && row.sale[field]).map(row => String(row.sale[field])))];
     if (!ids.length) continue;
     const customers = await model.find(readScope(req, req.actor, moduleName, { _id: { $in: ids }, deleted: false })).select(select).lean();
     for (const customer of customers) names.set(type + ':' + customer._id,
-      type === 'LEAD' ? customer.leadName || customer.leadEmail : customer.customerType === 'COMPANY' ? customer.companyName : customer.fullName);
+      type === 'LEAD' ? require('./personNames').leadFullName(customer) || customer.leadEmail : customer.customerType === 'COMPANY' ? customer.companyName : customer.fullName);
   }
   const result = rows.map(row => {
     if (!['SOLD', 'RENTED'].includes(row.sale?.status)) return row;

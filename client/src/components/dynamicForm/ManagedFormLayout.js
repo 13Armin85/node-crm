@@ -7,21 +7,34 @@ import { translate, useLanguage } from 'i18n';
 import DynamicFormRenderer, { AsyncRelationSelect, localized, isVisible } from './DynamicFormRenderer';
 import { formLabel, formValue } from 'utils/formValue';
 
-const findNames = node => {
-  if (!React.isValidElement(node)) return [];
-  if (typeof node.props.name === 'string') return [node.props.name];
-  return [...new Set(React.Children.toArray(node.props.children).flatMap(findNames))];
-};
 // Keep existing widgets and dependent business flows; configure their surrounding fields.
 export default function ManagedFormLayout({ moduleName, formik, children, definition: providedDefinition, definitionError, includeCustom = true }) {
   const { language, t } = useLanguage();
   const { definition: loadedDefinition, definitionError: failed } = useFormDefinition(moduleName, providedDefinition === undefined);
   const definition = providedDefinition !== undefined ? providedDefinition : loadedDefinition;
   const fields = definition?.fields || [];
+  // Walk each React node once per render, including large nested legacy forms.
+  const namesByNode = new WeakMap();
+  const findNames = node => {
+    if (!React.isValidElement(node)) return [];
+    if (namesByNode.has(node.props)) return namesByNode.get(node.props);
+    const names = typeof node.props.name === 'string' ? [node.props.name]
+      : [...new Set(React.Children.toArray(node.props.children).flatMap(findNames))];
+    namesByNode.set(node.props, names);
+    return names;
+  };
+  const fieldsByName = new Map(fields.filter(field => field.kind === 'SYSTEM_FIELD').map(field => [field.name, field]));
   const renderedNames = React.Children.toArray(children).flatMap(findNames);
   useFormDefaults(fields, formik);
   useRequiredFields(fields.filter(field => field.kind === 'SYSTEM_FIELD' && renderedNames.includes(field.name)), formik);
-  const hasControl = node => React.isValidElement(node) && (node.type === FormControl || React.Children.toArray(node.props.children).some(hasControl));
+  const controlsByNode = new WeakMap();
+  const hasControl = node => {
+    if (!React.isValidElement(node)) return false;
+    if (controlsByNode.has(node.props)) return controlsByNode.get(node.props);
+    const result = node.type === FormControl || React.Children.toArray(node.props.children).some(hasControl);
+    controlsByNode.set(node.props, result);
+    return result;
+  };
   const message = error => ['required', 'invalid', 'relationNotFound', 'duplicate'].includes(error) ? t(`estate.${error}`) : error;
 
   const optionText = value => {
@@ -45,7 +58,7 @@ export default function ManagedFormLayout({ moduleName, formik, children, defini
     });
     const names = findNames(node);
     const name = names.length === 1 ? names[0] : null;
-    const field = fields.find(f => f.name === name && f.kind === 'SYSTEM_FIELD');
+    const field = fieldsByName.get(name);
     const isContainer = node.type === GridItem || node.type === FormControl || /GridItem|FormControl/.test(type);
     if ((definition?.removedFields?.includes(name) || (field && !isVisible(field, formik?.values || {}))) && (isContainer || typeof node.props.name === 'string')) return null;
     if (isContainer && field && !field.external && field.storageType && field.type !== field.storageType) {
@@ -77,8 +90,11 @@ export default function ManagedFormLayout({ moduleName, formik, children, defini
     }
     if (isContainer && field) { patch.order = field.order; patch['data-field-path'] = field.name; }
     if (node.props.children) patch.children = React.Children.map(node.props.children, child => configure(child, activeField));
-    if (field && /^(Select|select)$/.test(type) && field.options && !field.relation) {
-      patch.children = [<option key="empty" value="">{t('Select')}</option>, ...field.options.map(option => <option key={option.value} value={option.value}>{localized(option.label, language)}</option>)];
+    if (field && select && field.options && !field.relation) {
+      const current = formValue(node.props.value);
+      const historical = field.allowUnlistedOptions && current && !field.options.some(option => option.value === current)
+        ? [<option key="historical" value={current}>{formLabel(current)}</option>] : [];
+      patch.children = [<option key="empty" value="">{t('Select')}</option>, ...historical, ...field.options.map(option => <option key={option.value} value={option.value}>{localized(option.label, language)}</option>)];
     }
     if (isContainer && field && !React.Children.toArray(node.props.children).some(hasControl)) {
       const error = getIn(formik?.errors, name);

@@ -9,6 +9,19 @@ import { stageProbability, defaultStages } from 'utils/opportunityMetrics';
 import { getApi } from 'services/api';
 jest.mock('services/api',()=>({getApi:jest.fn()}));
 const field=(name,extra={})=>({name,type:'text',label:{en:name},kind:'SYSTEM_FIELD',...extra});
+
+test('lead communication actions retain the legacy phone-number fallback', () => {
+  const definition = { fields: [field('leadMobile', { type: 'phone' })] };
+  const column = mergeFormColumns([{ id: 'leadMobile', accessor: row => row.leadMobile || row.leadPhoneNumber }], definition, 'Leads', 'en')[0];
+  const record = { leadMobile: '', leadPhoneNumber: '+90 555 123 4567' };
+  expect(column.accessor(record)).toBe(record.leadPhoneNumber);
+  const container = document.createElement('div'); document.body.appendChild(container);
+  try {
+    act(() => { ReactDOM.render(<LanguageProvider>{column.cell({ row: { original: record } })}</LanguageProvider>, container); });
+    expect(container.querySelector('a[href="tel:+905551234567"]')).not.toBeNull();
+    expect(container.querySelector('a[href="sms:+905551234567"]')).not.toBeNull();
+  } finally { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); }
+});
 test('all enabled form inputs become columns, including new custom and nested values',()=>{
   const fields=[field('fullName'),field('budget',{kind:'CUSTOM_FIELD',type:'number'}),field('sale.customerName'),field('removed',{enabled:false})];
   const base=[{accessor:'_id',Header:'#'},{accessor:'fullName',Header:'Old label'},{accessor:'removed'},{accessor:'action'}];

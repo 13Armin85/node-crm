@@ -1,7 +1,5 @@
-import React from "react";
-import { getIn } from "formik";
-import { formLabel } from "utils/formValue";
-import { matchesSearch } from "utils/searchText";
+import React, { useMemo } from "react";
+import { buildListSearchIndex, searchListIndex } from "utils/listFilters";
 import { InputGroup, InputLeftElement, Input } from "@chakra-ui/react";
 import { SearchIcon } from "@chakra-ui/icons";
 import { useLanguage } from "i18n";
@@ -15,22 +13,17 @@ const CustomSearchInput = ({
   onSearch,
   setGetTagValues,
   setGopageValue,
+  queryOnly = false,
 }) => {
   const { t } = useLanguage();
+  const index = useMemo(() => queryOnly ? null : buildListSearchIndex(allData || [], dataColumn), [allData, dataColumn, queryOnly]);
   const handleInputChange = (e) => {
     const searchTerm = e.target.value;
-    const columns = (dataColumn || []).filter(column => column?.accessor && column.accessor !== 'action');
-    const results = (allData || []).filter(item => matchesSearch(
-      columns.length ? columns.map(column => {
-        const value = typeof column.accessor === 'function' ? column.accessor(item) : getIn(item, column.accessor);
-        return typeof value === 'object' ? formLabel(value) : value;
-      }) : Object.values(item).filter(value => typeof value === 'string' || typeof value === 'number'),
-      searchTerm,
-    ));
     setSearchbox(searchTerm);
-    setDisplaySearchData(Boolean(searchTerm.trim()));
-    onSearch(results);
-    setGetTagValues?.([]);
+    if (!queryOnly) {
+      setDisplaySearchData(Boolean(searchTerm.trim()));
+      onSearch(searchTerm.trim() ? searchListIndex(index, searchTerm) : allData || []);
+    }
     setGopageValue?.(1);
   };
 

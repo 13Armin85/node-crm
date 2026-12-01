@@ -1,5 +1,10 @@
 const { fail } = require('./estateValidation');
 const defaultStages = ['Prospecting', 'Qualification', 'Needs Analysis', 'Value Proposition', 'Identifying Decision Makers', 'Perception Analysis', 'Proposal/Price Quote', 'Negotiation/Review', 'Closed/Won', 'Closed/Lost'];
+const initialSalesStage = definition => {
+  const field = definition?.fields.find(field => field.name === 'salesStage');
+  const stages = (field?.options || defaultStages).map(stage => typeof stage === 'string' ? stage : stage.value);
+  return stages.includes(field?.defaultValue) ? field.defaultValue : stages[0] ?? '';
+};
 const outcome = value => /(^|[/\s_-])(won|win|sold)$/i.test(String(value || '')) ? 'won' : /(^|[/\s_-])(lost|loss)$/i.test(String(value || '')) ? 'lost' : 'open';
 const stageProbability = (stage, stages = defaultStages) => {
   if (outcome(stage) === 'won') return 100;
@@ -36,9 +41,11 @@ function normalizeOpportunity(body, previous = {}, definition, requireAmounts = 
   if (body.currency !== undefined && !['TRY', 'USD', 'EUR', '$'].includes(body.currency)) fail('currency');
   if (body.currency === '$') result.currency = 'USD';
   if (!previous._id && body.currency === undefined) result.currency = 'TRY';
-  const stages = definition?.fields.find(field => field.name === 'salesStage')?.options || defaultStages;
-  const stage = body.salesStage ?? previous.salesStage ?? (typeof stages[0] === 'string' ? stages[0] : stages[0]?.value) ?? 'Prospecting';
-  if ((!previous._id || body.salesStage !== undefined) && !stages.some(item => (typeof item === 'string' ? item : item.value) === stage)) fail('salesStage');
+  const stageField = definition?.fields.find(field => field.name === 'salesStage');
+  const stages = stageField?.options || defaultStages;
+  const stage = body.salesStage ?? previous.salesStage ?? initialSalesStage(definition);
+  // Stage names are user-owned. Renaming/removing an option must not block a save.
+  if (typeof stage !== 'string' || stage.length > 20000) fail('salesStage');
   result.salesStage = stage;
   result.probability = stageProbability(stage, stages);
   if (body.leadStage && !definition?.fields.find(field=>field.name==='leadStage')?.options?.some(option=>option.value===body.leadStage)) fail('leadStage');
@@ -50,4 +57,4 @@ function normalizeOpportunity(body, previous = {}, definition, requireAmounts = 
 function decorateOpportunity(record, definition) {
   return { ...record, leadStage: inferLeadStage(record), probability: stageProbability(record.salesStage, definition?.fields.find(field => field.name === 'salesStage')?.options) };
 }
-module.exports = { defaultStages, outcome, stageProbability, normalizeOpportunity, decorateOpportunity, inferLeadStage };
+module.exports = { defaultStages, initialSalesStage, outcome, stageProbability, normalizeOpportunity, decorateOpportunity, inferLeadStage };

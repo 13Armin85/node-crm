@@ -577,7 +577,7 @@ const Index = (props) => {
             <Button key={mode} leftIcon={<Icon />} aria-pressed={viewMode === mode} variant={viewMode === mode ? 'solid' : 'outline'}
               onClick={() => { setViewMode(mode); localStorage.setItem('crm-opportunities-view', mode); setSelectedValues([]); }}>{tr(label)}</Button>)}
         </ButtonGroup>}
-        renderRecords={viewMode === 'kanban' ? records => <OpportunityKanban records={records.map(record => data.find(current => current._id === record._id) || record)} stages={stages} leadStages={definition?.fields.find(field=>field.name==='leadStage')?.options||[]}
+        renderRecords={viewMode === 'kanban' ? records => <OpportunityKanban records={records} stages={stages} leadStages={definition?.fields.find(field=>field.name==='leadStage')?.options||[]}
           canMove={canMove} savingId={savingId} onStageChange={moveStage} onView={handleViewOpen} /> : undefined}
               onImported={() => setAction(current => !current)}
         title={title}
@@ -632,14 +632,14 @@ const Index = (props) => {
         setSearchbox={setSearchboxOutside}
       />
 
-      <AddEdit
+      {isOpen && <AddEdit
         isOpen={isOpen}
         size={"lg"}
         onClose={onClose}
         setAction={setAction}
         type={type}
         selectedId={selectedId}
-      />
+      />}
       <CommonDeleteModel
         isOpen={deleteModel}
         onClose={() => setDelete(false)}

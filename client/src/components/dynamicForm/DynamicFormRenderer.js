@@ -140,6 +140,7 @@ export default function DynamicFormRenderer({ definition, formik, readOnly = fal
       if (fieldControls[field.name] && field.relation && ['select', 'text'].includes(field.type)) return { field, node: <Box key={path} order={field.order} gridColumn={span} className="crm-dynamic-field" data-field-path={path} data-field-type={field.type}>{fieldControls[field.name](field)}</Box> };
       const label = localized(field.label, language); const id = `${idPrefix}-${path}`;
       let options = field.options || [];
+      if (field.allowUnlistedOptions && value && !options.some(option => option.value === value)) options = [{ value, label: value }, ...options];
       if (field.name === 'subtype' && formik.values.category) options = options.filter(o => !['APARTMENT', 'RESIDENCE', 'VILLA', 'SHOP', 'OFFICE'].includes(o.value) || (formik.values.category === 'COMMERCIAL' ? ['SHOP', 'OFFICE'] : ['APARTMENT', 'RESIDENCE', 'VILLA']).includes(o.value));
       if (field.name === 'sale.status') options = options.filter(o => o.value === 'AVAILABLE' || o.value === (formik.values.transactionType === 'RENT' ? 'RENTED' : 'SOLD'));
       const common = { id, name: path, value: formValue(value) || formLabel(value), onBlur: formik.handleBlur, onChange: e => change(field, e.target.value), placeholder: localized(field.placeholder, language), isReadOnly: readOnly || field.readOnly };

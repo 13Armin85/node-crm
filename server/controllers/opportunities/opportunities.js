@@ -255,8 +255,7 @@ const deleteMany = async (req, res) => {
 const changeStage = async (req, res) => {
     try {
         const definition = await require('../../services/formDefinitions').getDefinition('Opportunities');
-        const stages = definition.fields.find(field => field.name === 'salesStage')?.options || [];
-        if (!stages.some(stage => stage.value === req.body.salesStage)) return res.status(400).json({ code: 'invalid', field: 'salesStage' });
+        if (typeof req.body.salesStage !== 'string' || req.body.salesStage.length > 20000) return res.status(400).json({ code: 'invalid', field: 'salesStage' });
         const previous = await Opprtunities.findById(req.params.id).lean();
         const changes = metrics.normalizeOpportunity({ salesStage: req.body.salesStage }, previous || {}, definition);
         const result = await Opprtunities.findByIdAndUpdate(req.params.id, { $set: {

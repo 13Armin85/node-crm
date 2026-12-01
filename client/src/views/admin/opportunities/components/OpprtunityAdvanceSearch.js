@@ -1,4 +1,5 @@
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
+import { useFormDefinition } from 'utils/managedForm';
 import React from "react";
 import { useFormik } from "formik";
 import * as yup from "yup";
@@ -27,6 +28,7 @@ import {
 import { useDispatch } from "react-redux";
 
 const OpprtunityAdvanceSearch = (props) => {
+  const { definition } = useFormDefinition('Opportunities', props.advanceSearch);
   const {
     state,
     allData,
@@ -254,16 +256,8 @@ const OpprtunityAdvanceSearch = (props) => {
                   fontWeight="500"
                   placeholder={tr("Sales Stage")}
                 >
-                  <option value={"Prospecting"}>{tr("Prospecting")}</option>
-                  <option value={"Qualification"}>{tr("Qualification")}</option>
-                  <option value={"Needs Analysis"}>{tr("Needs Analysis")}</option>
-                  <option value={"Value Proposition"}>{tr("Value Proposition")}</option>
-                  <option value={"Identifying Decision Makers"}>{tr("Identifying Decision Makers")}</option>
-                  <option value={"Perception Analysis"}>{tr("Perception Analysis")}</option>
-                  <option value={"Proposal/Price Quote"}>{tr("Proposal/Price Quote")}</option>
-                  <option value={"Negotiation/Review"}>{tr("Negotiation/Review")}</option>
-                  <option value={"Closed/Won"}>{tr("Closed/Won")}</option>
-                  <option value={"Closed/Lost"}>{tr("Closed/Lost")}</option>
+                  {(definition?.fields.find(field => field.name === 'salesStage')?.options || []).map(option =>
+                    <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
                 </Select>
                 <Text mb="10px" color={"red"}>
                   {" "}

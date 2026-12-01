@@ -247,6 +247,7 @@ Hello World|سلام دنیا|Merhaba Dünya
 Physical Address|نشانی محل|Fiziksel Adres
 Preferred Contact Method|روش ارتباط ترجیحی|Tercih Edilen İletişim Yöntemi
 Lead Name|نام لید|Müşteri Adayı Adı
+Lead Last Name|نام خانوادگی سرنخ|Müşteri Adayı Soyadı
 Lead Owner|کارشناس مسئول سرنخ|Sorumlu Müşteri Adayı Uzmanı
 Related Property|ملک مرتبط|İlgili Gayrimenkul
 Creation Date|تاریخ ثبت|Oluşturma Tarihi

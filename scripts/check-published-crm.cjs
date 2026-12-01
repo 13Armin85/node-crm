@@ -52,6 +52,30 @@ async function main() {
     }
     const residenceDefinition = await get('/estate/definitions/Residences');
     assert(residenceDefinition.fields.some(field => field.name === 'paymentMethod'), 'Published backend has an outdated residence form');
+    const management = await get('/user');
+    const expectedUserIds = management.user.map(user => String(user._id)).sort();
+    for (const route of ['/user/options', '/task/assignees', '/estate/Users/options']) {
+      const directory = await get(route);
+      const actualIds = directory.map(user => String(user._id || user.value)).sort();
+      assert(actualIds.length === expectedUserIds.length && actualIds.every((id, index) => id === expectedUserIds[index]), 'Published user directory differs from user management');
+      assert(directory.every(user => !('password' in user) && !('authVersion' in user)), 'Directory must contain only public account fields');
+    }
+    for (const name of ['Properties', 'Residences', 'Districts']) {
+      const indexes = await mongoose.connection.collection(name).indexes();
+      assert(!indexes.some(index => index.unique && (index.key._duplicateKeys || index.key.normalizedName)), 'Historical name index remains: ' + name);
+    }
+    for (const name of ['Contacts', 'Leads', 'PartnerCustomers']) {
+      const indexes = await mongoose.connection.collection(name).indexes();
+      assert(indexes.some(index => index.unique && index.key._duplicateKeys), 'Phone/email uniqueness must remain: ' + name);
+    }
+    const backup = require('../server/services/databaseBackup');
+    const backupConfig = await backup.readJson(backup.configPath, {});
+    const backupState = await backup.readJson(backup.statePath, {});
+    assert(backupConfig.enabled && backupState.schedulerStartedAt, 'Published backend has not started weekly backups');
+    assert(new Date(backupState.nextRun) > new Date(), 'Weekly backup schedule is missing or overdue');
+    const backupManifest = await backup.readJson(path.join(backupState.directory, 'manifest.json'), {});
+    assert(backupManifest.verifiedRestore && backupManifest.database === (process.env.DB || 'Prolink'), 'Full database backup has not been verified');
+    assert.equal(await backup.sha256(path.join(backupState.directory, backupManifest.archive)), backupManifest.sha256, 'Database backup archive checksum mismatch');
     const lead = await mongoose.connection.collection('Leads').findOne({ deleted: false }, { projection: { _id: 1 } });
     if (lead) assert(Array.isArray((await get('/record-workspace/Leads/' + lead._id + '/notes')).items));
     const opportunity = await mongoose.connection.collection('Opportunities').findOne({ deleted: false }, { projection: { _id: 1 } });
@@ -74,7 +98,7 @@ async function main() {
         assert.equal(response.status, 200, 'Published asset missing: ' + asset);
       }
     }
-    console.log(JSON.stringify({ verified: true, origin, backend: true, financialCards: keys.length, residencePaymentField: true, leadNotes: Boolean(lead), opportunityActivities: Boolean(opportunity), clientAssets: !backendOnly, currencyConversion: !backendOnly }));
+    console.log(JSON.stringify({ verified: true, origin, backend: true, financialCards: keys.length, residencePaymentField: true, userDirectory: true, repeatedNames: true, weeklyBackups: true, leadNotes: Boolean(lead), opportunityActivities: Boolean(opportunity), clientAssets: !backendOnly, currencyConversion: !backendOnly }));
   } finally {
     if (verificationSessionId) await mongoose.connection.collection('Session').deleteOne({ _id: verificationSessionId }).catch(() => {});
     await mongoose.disconnect();

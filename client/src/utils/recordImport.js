@@ -36,7 +36,7 @@ export function importCell(value, field) {
   const choice = item => {
     if (!field.options?.length || field.relation) return String(item);
     const option = field.options.find(option => [option.value, ...(typeof option.label === 'object' ? Object.values(option.label) : [option.label])].some(label => label != null && key(label) === key(item)));
-    return option ? option.value : invalid();
+    return option ? option.value : field.allowUnlistedOptions ? String(item) : invalid();
   };
   if (['items', 'installments'].includes(field.name) || field.type === 'file') {
     const parsed = typeof value === 'string' ? JSON.parse(value) : value;

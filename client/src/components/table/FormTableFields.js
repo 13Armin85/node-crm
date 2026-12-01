@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
+import { isPhoneField } from 'components/relations/PhoneActions';
 import { getIn } from 'formik';
 import { useLanguage } from 'i18n';
 import { useFormDefinition } from 'utils/managedForm';
@@ -13,7 +14,12 @@ import { recordValue } from 'utils/exportRecords';
 
 const protectedFields = new Set(['_id','__v','password','authVersion','avatarFilename','avatarVersion','deleted','_duplicateKeys','customFields']);
 export const tableFields = definition => [...(definition?.fields || [])].filter(field => field.enabled !== false && !protectedFields.has(field.name)).sort((a,b)=>(a.order||0)-(b.order||0));
-export const tableFieldValue = (record,field) => getIn(record,fieldPath(field)) ?? getIn(record,field.name);
+export const tableFieldValue = (record,field) => {
+  if (field.name === 'fullName') return [record.firstName, record.lastName].filter(Boolean).join(' ') || record.fullName;
+  if (field.name === 'leadName') return [record.leadName, record.leadLastName].filter(Boolean).join(' ');
+  const value = getIn(record,fieldPath(field)) ?? getIn(record,field.name);
+  return field.name === 'leadMobile' && !value ? record.leadPhoneNumber : value;
+};
 const paths = { Contacts:'/contactView/', Leads:'/leadView/', Users:'/userView/', Properties:'/propertyView/', Opportunities:'/opportunitiesView/', 'Partner Customers':'/partner-customers/', Invoices:'/invoicesView/', Tasks:'/view/', Meetings:'/metting/', Calls:'/phone-call/', Emails:'/Email/' };
 const primaryNames = { Contacts:'fullName', Leads:'leadName', Opportunities:'opportunityName', Properties:'title', Residences:'name', 'Partner Customers':'fullName', Users:'firstName' };
 export function TableFieldValue({ field, value, record = {}, moduleName }) {
@@ -46,7 +52,7 @@ export function mergeFormColumns(base,definition,moduleName,language) {
     const field=fields.find(field=>fieldPath(field)===matchName||field.name===matchName);
     if(!field) return removed.has(name)||definition.fields.some(field=>field.name===matchName&&field.enabled===false)?[]:[column];
     const id=fieldPath(field); if(used.has(id))return[]; used.add(id);
-    const generated=field.kind==='CUSTOM_FIELD'||field.relation||field.name==='probability'||primaryNames[moduleName]===field.name||['currency','date','datetime'].includes(field.type)||field.options?.length;
+    const generated=field.kind==='CUSTOM_FIELD'||field.relation||isPhoneField(field.name,field)||field.name==='probability'||primaryNames[moduleName]===field.name||['currency','date','datetime'].includes(field.type)||field.options?.length;
     return [{...column,id,accessor:row=>tableFieldValue(row,field),Header:localized(field.label,language)||column.Header,field,
       ...(generated?{cell:({row})=><TableFieldValue field={field} value={tableFieldValue(row.original,field)} record={row.original} moduleName={moduleName} />}:{}),exportValue:column.exportValue}];
   });

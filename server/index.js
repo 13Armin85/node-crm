@@ -49,6 +49,7 @@ const DATABASE = process.env.DB || 'Prolink'
 
 async function start() {
     await db(DATABASE_URL, DATABASE);
+    await require('./services/businessRecordIndexes').allowRepeatedNames(require('mongoose').connection.db);
     return new Promise((resolve, reject) => {
         const server = require('./services/serverLifecycle').createServer(app);
         server.once('error', reject);
@@ -63,6 +64,7 @@ async function start() {
 }
 
 if (require.main === module) start().then(server => {
+    require('./services/databaseBackup').startWeeklyBackup().catch(() => console.error('Database backup scheduler could not start'));
     const shutdown = require('./services/serverLifecycle').gracefulShutdown(server, () => require('mongoose').disconnect());
     const stop = () => shutdown().catch(() => { process.exitCode = 1; });
     process.once('SIGTERM', stop);

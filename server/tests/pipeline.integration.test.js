@@ -141,7 +141,7 @@ test('lead ownership, automatic call tasks, exclusive transfers and configured o
     assert.equal(repeat.legacyTransfers, 0); assert.equal(repeat.callTasksToCreate, 0);
   });
 
-  await t.test('opportunity movement accepts exactly the configured sales stages and enforces mutation ownership', async () => {
+  await t.test('opportunity movement accepts configured and historical sales stages and enforces mutation ownership', async () => {
     const stages = ['Prospecting', 'Custom Stage'];
     await FormDefinition.create({ moduleName: 'Opportunities', fields: [
       { name: 'salesStage', kind: 'SYSTEM_FIELD', type: 'select', options: stages.map(value => ({ value, label: { en: value } })) },
@@ -151,8 +151,9 @@ test('lead ownership, automatic call tasks, exclusive transfers and configured o
     const opportunity = await Opportunity.create({ opportunityName: 'Deal', createBy: first._id, salesStage: stages[0] });
     assert.equal((await api('PUT', '/opportunity/stage/' + opportunity._id, { salesStage: stages[1] })).status, 200);
     assert.equal((await Opportunity.findById(opportunity._id)).salesStage, stages[1]);
-    assert.equal((await api('PUT', '/opportunity/stage/' + opportunity._id, { salesStage: 'Qualification' })).status, 400);
+    assert.equal((await api('PUT', '/opportunity/stage/' + opportunity._id, { salesStage: 'Qualification' })).status, 200);
+    assert.equal((await api('PUT', '/opportunity/stage/' + opportunity._id, { salesStage: { value: 'bad' } })).status, 400);
     assert.equal((await api('PUT', '/opportunity/stage/' + opportunity._id, { salesStage: stages[0] }, second)).status, 404);
-    assert.equal((await Opportunity.findById(opportunity._id)).salesStage, stages[1]);
+    assert.equal((await Opportunity.findById(opportunity._id)).salesStage, 'Qualification');
   });
 });

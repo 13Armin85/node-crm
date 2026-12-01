@@ -1,3 +1,4 @@
+import useListFilters from 'components/search/useListFilters';
 import TableTools, { columnKey, useVisibleColumns } from 'components/table/TableTools';
 import RecordImportDialog from 'components/table/RecordImportDialog';
 import { importModuleFor } from 'utils/recordImport';
@@ -41,8 +42,7 @@ import Spinner from "components/spinner/Spinner";
 import CustomSearchInput from "../search/search";
 import AdvanceSearchUsingCustomFields from "../search/advanceSearch";
 import DataNotFound from "../notFoundData";
-import moment from "moment";
-import { useSelector, useDispatch } from "react-redux";
+import { useDispatch } from "react-redux";
 import {
   getSearchData,
   setGetTagValues,
@@ -54,7 +54,7 @@ import SharedRecordBadge from "components/SharedRecordBadge";
 import { canSendRecord, shareModuleForTitle } from "services/recordSharing";
 import { exportColumns, selectedExportRows } from "utils/exportRecords";
 import { toast } from "react-toastify";
-import { normalizeSearchFields, optionText, matchesSelectValue } from "components/search/searchFields";
+import { normalizeSearchFields, optionText } from "components/search/searchFields";
 import RecordValue, { isRecordId } from 'components/relations/RecordValue';
 import { useFormTableColumns, prepareTableExport } from 'components/table/FormTableFields';
 
@@ -130,38 +130,14 @@ const CommonCheckTable = (props) => {
   const importModule = props.importModule || importModuleFor(title, tr);
   const canImport = Boolean(importModule && (access?.create || access === true) && access?.import !== false);
 
-  const searchedDataOut = useSelector(
-    (state) => state?.advanceSearchData?.searchResult
-  );
-  const searchValue = useSelector(
-    (state) => state?.advanceSearchData?.searchValue
-  );
-  const getTagValues = useSelector(
-    (state) => state?.advanceSearchData?.getTagValues
-  );
-  const data = useMemo(
-    () =>
-      props.filteredData ?? ((AdvanceSearch ? searchDisplay : displaySearchData)
-        ? AdvanceSearch
-          ? searchedDataOut
-          : searchedData
-        : allData),
-    [
-      props.filteredData,
-      searchDisplay,
-      displaySearchData,
-      AdvanceSearch,
-      searchedDataOut,
-      searchedData,
-      allData,
-    ]
-  );
-  const searchFields = useMemo(
-    () => normalizeSearchFields(tableCustomFields, allData),
-    [tableCustomFields, allData]
-  );
+  const searchFields = useMemo(() => normalizeSearchFields(tableCustomFields, allData), [tableCustomFields, allData]);
+  const listFilters = useListFilters({ moduleName: props.filterKey || formModule || handleSearchType || title, records: allData, fields: searchFields, columns });
+  const searchValue = listFilters.criteria;
+  const getTagValues = listFilters.tags;
+  const data = props.filteredData ?? listFilters.data;
+  const searchbox = listFilters.query;
+  const setSearchbox = listFilters.setQuery;
 
-  const [searchbox, setSearchbox] = useState("");
   const [advaceSearch, setAdvaceSearch] = useState(false);
   // const [column, setColumn] = useState('');
   const [gopageValue, setGopageValue] = useState();
@@ -224,47 +200,7 @@ const CommonCheckTable = (props) => {
 
   const handleAdvanceSearch = (values) => {
     dispatch(setSearchValue(values));
-    const searchResult = AdvanceSearch
-      ? dispatch(
-          getSearchData({ values: values, allData: allData, type: props.searchFilterType || title })
-        )
-      : allData?.filter((item) => {
-          return searchFields?.every((field) => {
-            const fieldValue = values[field?.name];
-            const itemValue = item[field?.name];
-
-            if (field?.type === "select") {
-              return matchesSelectValue(itemValue, fieldValue);
-            } else if (field?.type === "number") {
-              return (
-                [null, undefined, ""]?.includes(fieldValue) ||
-                (itemValue !== undefined &&
-                  itemValue.toString()?.includes(fieldValue?.toString()))
-              );
-            } else if (field?.type === "date") {
-              const fromDate = values[`from${field?.name}`];
-              const toDate = values[`to${field?.name}`];
-
-              if (!fromDate && !toDate) {
-                return true; // No date range specified
-              }
-
-              const timeItemDate = new Date(itemValue);
-              const timeMomentDate = moment(timeItemDate)?.format("YYYY-MM-DD");
-
-              return (
-                (!fromDate || timeMomentDate >= fromDate) &&
-                (!toDate || timeMomentDate <= toDate)
-              );
-            } else {
-              // Default case for text, email
-              return (
-                !fieldValue ||
-                itemValue?.toLowerCase()?.includes(fieldValue?.toLowerCase())
-              );
-            }
-          });
-        });
+    if (AdvanceSearch) dispatch(getSearchData({ values, allData, type: listFilters.legacyType || props.searchFilterType || title }));
 
     const getValue = searchFields?.reduce((result, field) => {
       if (field?.type === "date") {
@@ -288,8 +224,8 @@ const CommonCheckTable = (props) => {
 
       return result;
     }, []);
+    if (!AdvanceSearch) listFilters.apply(values, getValue);
     dispatch(setGetTagValues(getValue));
-    setSearchedData(searchResult);
     setDisplaySearchData(true);
     setAdvaceSearch(false);
     if (setSearchbox) {
@@ -298,6 +234,8 @@ const CommonCheckTable = (props) => {
   };
 
   const handleClear = () => {
+    listFilters.clear();
+    dispatch(setSearchValue({}));
     setSearchDisplay && setSearchDisplay(false);
     setDisplaySearchData && setDisplaySearchData(false);
     if (searchboxOutside) {
@@ -325,6 +263,7 @@ const CommonCheckTable = (props) => {
     );
     let getValue = [state || undefined]?.filter((value) => value);
 
+    listFilters.apply(state ? { status: state } : {}, getValue);
     dispatch(setGetTagValues(getValue));
     AdvanceSearch
       ? setSearchedDataOut && setSearchedDataOut(searchResult)
@@ -338,7 +277,7 @@ const CommonCheckTable = (props) => {
 
   useEffect(() => {
     state && findStatus();
-  }, [state, allData]);
+  }, [state]);
 
   const handleCheckboxChange = (event, value) => {
     if (selectType === "single") {
@@ -409,11 +348,7 @@ const CommonCheckTable = (props) => {
     }
   };
 
-  useEffect(() => {
-    AdvanceSearch
-      ? setSearchedDataOut && setSearchedDataOut(data)
-      : setSearchedData && setSearchedData(data);
-  }, []);
+
 
 
   const showPageHero = pageHeader !== false && Boolean(title) && ManageGrid !== false && !size;
@@ -469,15 +404,14 @@ const CommonCheckTable = (props) => {
               {props.viewControls}
               {customSearch !== false && (
                 <CustomSearchInput
-                  setSearchbox={
-                    setSearchboxOutside ? setSearchboxOutside : setSearchbox
-                  }
+                  queryOnly
+                  setSearchbox={setSearchbox}
                   setDisplaySearchData={
                     setSearchboxOutside
                       ? props?.setSearchDisplay
                       : setDisplaySearchData
                   }
-                  searchbox={searchboxOutside ? searchboxOutside : searchbox}
+                  searchbox={searchbox}
                   allData={allData}
                   dataColumn={columns}
                   onSearch={handleSearch}
@@ -501,7 +435,7 @@ const CommonCheckTable = (props) => {
                       onClick={() => setAdvaceSearch(true)}
                     ><LocalizedText text="Filters" /></Button>
                   )}
-              {searchDisplay || displaySearchData ? (
+              {listFilters.active || searchDisplay || displaySearchData ? (
                 <Button
                   variant="outline"
                   colorScheme="red"
@@ -524,6 +458,7 @@ const CommonCheckTable = (props) => {
           </GridItem>
           {/* Advance filter */}
           <AdvanceSearchUsingCustomFields
+            searchValues={searchValue}
             setAdvaceSearch={setAdvaceSearch}
             setGetTagValues={setGetTagValues}
             isLoding={isLoding}
@@ -691,12 +626,13 @@ const CommonCheckTable = (props) => {
                 page?.map((row, i) => {
                   prepareRow(row);
                   row.values._id = row.original._id;
+                  const primaryIndex = row.cells.findIndex(item => columnRole(item.column) === "field");
                   return (
                     <Tr {...row?.getRowProps()} key={row.id} className="crm-record-row" role="row" aria-selected={selectedValues?.includes(row.original._id) || undefined}>
                       {row?.cells?.map((cell, index) => {
                         let data = "";
-                        columns.forEach((item) => {
-                          if ((item.id || item.accessor) === cell.column.id) {
+                        const item = cell.column;
+                          if (item) {
                             if (
                               item?.cell &&
                               typeof item?.cell === "function"
@@ -755,13 +691,12 @@ const CommonCheckTable = (props) => {
                               );
                             }
                           }
-                        });
                         return (
                           <Td
                             {...cell?.getCellProps()}
                             role="cell"
                             data-label={columnLabel(cell.column)}
-                            data-mobile-role={columnRole(cell.column) !== "field" ? columnRole(cell.column) : index === row.cells.findIndex(item => columnRole(item.column) === "field") ? "primary" : "field"}
+                            data-mobile-role={columnRole(cell.column) !== "field" ? columnRole(cell.column) : index === primaryIndex ? "primary" : "field"}
                             key={index}
                             dir={cellDirection}
                             fontSize={{ sm: "14px" }}
@@ -770,7 +705,7 @@ const CommonCheckTable = (props) => {
                           >
                             <Box className="crm-record-value">
                               {data}
-                              {index === row.cells.findIndex(item => columnRole(item.column) === "field") && <SharedRecordBadge module={sharingModule} record={row.original} />}
+                              {index === primaryIndex && <SharedRecordBadge module={sharingModule} record={row.original} />}
                             </Box>
                           </Td>
                         );

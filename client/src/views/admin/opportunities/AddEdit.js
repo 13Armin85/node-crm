@@ -35,7 +35,7 @@ import RelationFields from "components/relations/RelationFields";
 import { AsyncRelationSelect } from 'components/dynamicForm/DynamicFormRenderer';
 import { useFormDefinition, validateFormValues, normalizeFormValues } from 'utils/managedForm';
 import { formValue } from 'utils/formValue';
-import { stageProbability } from 'utils/opportunityMetrics';
+import { stageProbability, initialSalesStage } from 'utils/opportunityMetrics';
 
 const AddEdit = (props) => {
   const { definition, definitionError } = useFormDefinition('Opportunities');
@@ -66,7 +66,7 @@ const AddEdit = (props) => {
     expectedCloseDate:
       type === "edit" ? (opprtunityDetails?.expectedCloseDate || '').slice(0, 10) : "",
     nextStep: type === "edit" ? opprtunityDetails?.nextStep : "",
-    salesStage: type === "edit" ? opprtunityDetails?.salesStage : definition?.fields.find(field=>field.name==='salesStage')?.options?.[0]?.value || 'Prospecting',
+    salesStage: type === "edit" ? formValue(opprtunityDetails?.salesStage) : initialSalesStage(definition),
     probability: type === "edit" ? opprtunityDetails?.probability : "",
     description: type === "edit" ? opprtunityDetails?.description : "",
     contact: type === "edit" ? formValue(opprtunityDetails?.contact) || null : null,
@@ -587,16 +587,8 @@ const AddEdit = (props) => {
                     errors?.salesStage && touched?.salesStage ? "red.300" : null
                   }
                 >
-                  <option value={"Prospecting"}><LocalizedText text="Prospecting" /></option>
-                  <option value={"Qualification"}><LocalizedText text="Qualification" /></option>
-                  <option value={"Needs Analysis"}><LocalizedText text="Needs Analysis" /></option>
-                  <option value={"Value Proposition"}><LocalizedText text="Value Proposition" /></option>
-                  <option value={"Identifying Decision Makers"}><LocalizedText text="Identifying Decision Makers" /></option>
-                  <option value={"Perception Analysis"}><LocalizedText text="Perception Analysis" /></option>
-                  <option value={"Proposal/Price Quote"}><LocalizedText text="Proposal/Price Quote" /></option>
-                  <option value={"Negotiation/Review"}><LocalizedText text="Negotiation/Review" /></option>
-                  <option value={"Closed/Won"}><LocalizedText text="Closed/Won" /></option>
-                  <option value={"Closed/Lost"}><LocalizedText text="Closed/Lost" /></option>
+                  {(definition?.fields.find(field => field.name === 'salesStage')?.options || []).map(option =>
+                    <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
                 </Select>
                 <Text fontSize="sm" mb="10px" color={"red"}>
                   {" "}

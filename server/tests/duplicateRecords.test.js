@@ -9,11 +9,11 @@ test('identities normalize Persian/Arabic characters, digits, whitespace and ema
   assert.deepEqual(a, b);
   assert.deepEqual(identityTokens('Contacts', { email: 'person@example.com', deleted: true }), []);
 });
-test('names identify records without phone or email; different residences and properties remain distinct', () => {
+test('names and titles do not identify duplicate records', () => {
   assert.deepEqual(identityTokens('Contacts', { firstName: 'Ali', lastName: 'Karimi' }), identityTokens('Contacts', { fullName: ' ali   karimi ' }));
   assert.deepEqual(identityTokens('Residences', { name: ' Palm ', city: 'ISTANBUL' }), identityTokens('Residences', { name: 'palm', city: 'Istanbul' }));
-  assert.notDeepEqual(identityTokens('Residences', { name: 'Palm', city: 'Istanbul' }), identityTokens('Residences', { name: 'Palm', city: 'Ankara' }));
-  assert.notDeepEqual(identityTokens('Properties', { title: 'Unit 1', residence: 'a' }), identityTokens('Properties', { title: 'Unit 1', residence: 'b' }));
+  assert.deepEqual(identityTokens('Residences', { name: 'Palm', city: 'Istanbul' }), []);
+  assert.deepEqual(identityTokens('Properties', { title: 'Unit 1', residence: 'a' }), []);
 });
 test('legacy rows without index keys reject duplicates without disclosing existing records', async () => {
   let query;
@@ -24,17 +24,17 @@ test('legacy rows without index keys reject duplicates without disclosing existi
 });
 
 const overlaps = (moduleName, left, right) => identityTokens(moduleName, left).some(key => identityTokens(moduleName, right).includes(key));
-test('names still prevent duplicate people with different emails or phone numbers', () => {
+test('people and companies may share names while phone numbers remain unique', () => {
   for (const [moduleName, name] of [['Contacts', { fullName: 'Ali Karimi' }], ['Leads', { leadName: 'Ali Karimi' }], ['PartnerCustomers', { fullName: 'Ali Karimi' }], ['PartnerCustomers', { customerType: 'COMPANY', companyName: 'Example Ltd' }]]) {
-    assert(overlaps(moduleName, { ...name, email: 'first@example.test', leadEmail: 'first@example.test', phoneNumber: '123', phone: '123' }, { ...name, email: 'second@example.test', leadEmail: 'second@example.test', phoneNumber: '456', phone: '456' }));
+    assert(!overlaps(moduleName, { ...name, email: 'first@example.test', leadEmail: 'first@example.test', phoneNumber: '123', phone: '123' }, { ...name, email: 'second@example.test', leadEmail: 'second@example.test', phoneNumber: '456', phone: '456' }));
   }
   assert(overlaps('Leads', { leadMobile: '+90 555 111 2233' }, { leadPhoneNumber: '00905551112233' }));
   assert(overlaps('Leads', { leadMobile: '+90 555 111 2233' }, { leadMobile: '00905551112233' }));
 });
 
-test('split incoming contact names search legacy fullName records', async () => {
+test('split incoming contact names do not collide with legacy names or search name columns', async () => {
   let query;
   const model = { modelName: 'Contacts', find: value => { query = value; return { select: () => ({ lean: async () => [{ fullName: 'Ali Karimi', email: 'old@example.test' }] }) }; } };
-  await assert.rejects(assertUnique(model, { firstName: 'Ali', lastName: 'Karimi', email: 'new@example.test' }), error => error.code === 'duplicate' && error.field === 'fullName');
-  assert(JSON.stringify(query).includes('$fullName'));
+  await assertUnique(model, { firstName: 'Ali', lastName: 'Karimi', email: 'new@example.test' });
+  assert(!JSON.stringify(query).includes('$fullName'));
 });

@@ -16,3 +16,10 @@
     transition-property: color, background-color, border-color !important;
   }
 }
+.crm-phone-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; vertical-align: middle; }
+.crm-phone-actions__number { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.crm-phone-actions__buttons { display: inline-flex; gap: 4px; }
+.crm-phone-actions__button { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; }
+.crm-phone-actions__button:hover { background: #dbeafe; }
+.crm-phone-actions__button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+@media (max-width: 767px) { .crm-phone-actions__button { width: 44px; height: 44px; } }

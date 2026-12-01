@@ -22,7 +22,10 @@ test('all existing relation modules have searchable options without exposing unr
       filter = query;
       return { select(fields) {
         assert(!fields.includes('password'));
-        return { sort() { return { limit(value) { assert.equal(value, 25); return { lean: async () => [{ _id: '64d33173fd7ff3fa0924a101', ...record }] }; } }; } };
+        return { sort() {
+          const lean = async () => [{ _id: '64d33173fd7ff3fa0924a101', ...record }];
+          return moduleName === 'Users' ? { lean } : { limit(value) { assert.equal(value, 25); return { lean }; } };
+        } };
       } };
     });
     const result = await invoke({ method: 'GET', baseUrl: '/api/estate', path: '/' + moduleName + '/options',

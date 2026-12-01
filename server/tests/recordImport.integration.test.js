@@ -41,16 +41,20 @@ test('record import validates complete batches, permissions, relationships and p
     const records = await Contact.find({}).lean(); assert.equal(records.length, 2);
     assert(records.every(record => String(record.createBy) === String(admin._id) && record.deleted === false && record.customFields.score === 0));
   });
-  await t.test('required, invalid and duplicate rows fail before any row is inserted', async () => {
+  await t.test('invalid batches and duplicate identifiers are rejected while repeated names are accepted', async () => {
     const before = await Contact.countDocuments({});
     const invalid = await request('Contacts', [person('Valid pending', 13), { fullName: 'Missing email', phoneNumber: '90555' }], admin, [20, 42]);
     assert.equal(invalid.status, 400); assert(invalid.data.errors.some(error => error.row === 42 && error.field === 'email' && error.code === 'required'));
     assert.equal(await Contact.countDocuments({}), before);
     const duplicate = await request('Contacts', [person('Import One', 14)]);
-    assert.equal(duplicate.status, 400); assert.equal(duplicate.data.errors[0].code, 'duplicate');
+    assert.equal(duplicate.status, 201, JSON.stringify(duplicate));
     const repeated = await request('Contacts', [person('Same person', 15), person('same person', 16)]);
-    assert.equal(repeated.status, 400); assert.equal(repeated.data.errors[0].row, 3);
-    assert.equal(await Contact.countDocuments({}), before);
+    assert.equal(repeated.status, 201, JSON.stringify(repeated));
+    const identifierDuplicate = await request('Contacts', [person('Different name', 11)]);
+    assert.equal(identifierDuplicate.status, 400); assert.equal(identifierDuplicate.data.errors[0].code, 'duplicate');
+    assert.equal(await Contact.countDocuments({}), before + 3);
+    const namesOnly = await request('Leads', [{ leadName: 'Shared lead name' }, { leadName: 'Shared lead name' }]);
+    assert.equal(namesOnly.status, 201, JSON.stringify(namesOnly)); assert.equal(namesOnly.data.imported, 2);
     assert.equal((await request('Contacts', Array(101).fill(person('Too many', 17)))).status, 400);
   });
   await t.test('leads import independently and optional relations still enforce visibility', async () => {

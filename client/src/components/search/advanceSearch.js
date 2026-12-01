@@ -7,10 +7,10 @@ import CalendarDateInput from "components/date/CalendarDateInput";
 import { tr, withLocalization } from "i18n/runtime";
 import { optionText } from "./searchFields";
 
-const AdvanceSearch = ({ handleAdvanceSearch, setAdvaceSearch, advaceSearch, isLoding, tableCustomFields = [] }) => {
+const AdvanceSearch = ({ handleAdvanceSearch, setAdvaceSearch, advaceSearch, isLoding, tableCustomFields = [], searchValues = {} }) => {
   const [showDates, setShowDates] = useState(false);
   const initialValues = Object.fromEntries(tableCustomFields.flatMap(field => field.type === "date"
-    ? [[`from${field.name}`, ""], [`to${field.name}`, ""]] : [[field.name, ""]]));
+    ? [[`from${field.name}`, searchValues[`from${field.name}`] || ""], [`to${field.name}`, searchValues[`to${field.name}`] || ""]] : [[field.name, searchValues[field.name] ?? ""]]));
   const formik = useFormik({ initialValues, enableReinitialize: true,
     onSubmit: (values, { resetForm }) => {
       if (isLoding) return;

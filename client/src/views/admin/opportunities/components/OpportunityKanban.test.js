@@ -63,3 +63,17 @@ test('empty configured stages remain available and saving disables only that opp
   expect(container.querySelector('select').disabled).toBe(true);
   expect(container.querySelector('.crm-opportunity-card').getAttribute('aria-busy')).toBe('true');
 });
+
+test('large columns render incrementally while retaining their total and every record', () => {
+  const many = Array.from({ length: 45 }, (_, index) => ({ _id: String(index), opportunityName: 'Deal ' + index, salesStage: 'Open' }));
+  render({ records: many });
+  const column = container.querySelector('[data-stage="Open"]');
+  expect(column.querySelector('.crm-opportunity-column__count').textContent).toBe('45');
+  expect(column.querySelectorAll('.crm-opportunity-card')).toHaveLength(20);
+  const more = () => [...column.querySelectorAll('button')].find(button => button.textContent === 'Show more');
+  act(() => { Simulate.click(more()); });
+  expect(column.querySelectorAll('.crm-opportunity-card')).toHaveLength(40);
+  act(() => { Simulate.click(more()); });
+  expect(column.querySelectorAll('.crm-opportunity-card')).toHaveLength(45);
+  expect(more()).toBeUndefined();
+});

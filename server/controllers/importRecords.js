@@ -1,11 +1,10 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const crypto = require('node:crypto');
+const { identityTokens, assertUnique } = require('../services/duplicateRecords');
 const auth = require('../middelwares/auth');
 const { loadUser, can } = require('../middelwares/permissions');
 const { getDefinition, legacyModules } = require('../services/formDefinitions');
 const { validateFields, get, objectId } = require('../services/estateValidation');
-const { identityTokens, assertUnique } = require('../services/duplicateRecords');
 const { normalizeLeadRelations, validateLeadSelection, isLeadRelationVisible } = require('../services/leadRelations');
 const { readScope } = require('../services/recordAccess');
 const { canonicalModule } = require('../services/moduleVisibility');
@@ -109,11 +108,7 @@ router.post('/:module', auth, loadUser, async (req, res, next) => {
           }
         }
         if (name === 'Opportunities') values = require('../services/opportunityMetrics').normalizeOpportunity(values, {}, definition, true);
-        const fingerprint = crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex');
-        if (seen.has(fingerprint)) throw Object.assign(new Error('duplicate'), { code: 'duplicate' });
-        seen.add(fingerprint);
-        const keys = identityTokens(Model.modelName, values);
-        for (const key of keys) {
+        for (const key of identityTokens(Model.modelName, values)) {
           if (seen.has(key)) throw Object.assign(new Error('duplicate'), { code: 'duplicate', field: key.split(':')[0] });
           seen.add(key);
         }

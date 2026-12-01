@@ -150,6 +150,7 @@ propertySchema.index({ deleted: 1, category: 1, subtype: 1, transactionType: 1 }
 propertySchema.index({ district: 1, neighborhood: 1 });
 propertySchema.index({ 'price.amount': 1 });
 propertySchema.index({ createdDate: -1 });
+propertySchema.index({ deleted: 1, propertyAgent: 1, createdDate: -1, _id: 1 });
 propertySchema.index({ 'sale.lead': 1 });
 propertySchema.index({ 'sale.partnerCustomer': 1 });
 propertySchema.index({ 'sale.soldBy': 1 });

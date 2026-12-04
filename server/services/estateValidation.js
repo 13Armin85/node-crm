@@ -76,15 +76,18 @@ function validateFields(definition, body, existing = {}, { partial = false } = {
   }
   return output;
 }
-function normalizeSale(input, transactionType) {
+function normalizeSale(input, transactionType, definition) {
   oneOf(transactionType, ['SALE', 'RENT'], 'transactionType');
   const p = { sale: structuredClone(input || {}), transactionType };
-  p.sale.status ||= 'AVAILABLE';
+  const field = definition?.fields.find(field => field.name === 'sale.status' && field.kind === 'SYSTEM_FIELD' && field.enabled !== false);
+  const configured = field && ['select', 'radio'].includes(field.type) && !field.relation ? field.options?.map(option => option.value) || [] : null;
+  p.sale.status ||= configured ? (configured.includes(field.defaultValue) ? field.defaultValue : configured.includes('AVAILABLE') ? 'AVAILABLE' : configured[0] || '') : 'AVAILABLE';
   // Older rentals may have been recorded using the sold status.
-  if (p.transactionType === 'RENT' && p.sale.status === 'SOLD') p.sale.status = 'RENTED';
-  oneOf(p.sale.status, p.transactionType === 'RENT' ? ['AVAILABLE', 'RENTED'] : ['AVAILABLE', 'SOLD'], 'sale.status');
+  if (p.transactionType === 'RENT' && p.sale.status === 'SOLD' && (!configured || configured.includes('RENTED'))) p.sale.status = 'RENTED';
+  if (configured) oneOf(p.sale.status, configured, 'sale.status', !field.required);
+  else if (!definition) oneOf(p.sale.status, p.transactionType === 'RENT' ? ['AVAILABLE', 'RENTED'] : ['AVAILABLE', 'SOLD'], 'sale.status');
   if (p.sale.status === 'AVAILABLE') p.sale = { status: 'AVAILABLE', buyerType: null, lead: null, partnerCustomer: null, soldAt: null };
-  else {
+  else if (['SOLD', 'RENTED'].includes(p.sale.status)) {
     oneOf(p.sale.buyerType, ['LEAD', 'PARTNER_CUSTOMER'], 'sale.buyerType');
     const key = p.sale.buyerType === 'LEAD' ? 'lead' : 'partnerCustomer';
     if (!objectId(p.sale[key])) fail(`sale.${key}`, 'required');
@@ -135,7 +138,7 @@ function normalizeProperty(input, definition) {
   p.bedroom = p.category === 'COMMERCIAL' ? null : normalizeBedroom(p.bedroom);
   if (p.isInsideResidence !== true) { p.isInsideResidence = false; p.residence = null; }
   else if (!objectId(p.residence)) fail('residence', 'required');
-  p.sale = normalizeSale(p.sale, p.transactionType);
+  p.sale = normalizeSale(p.sale, p.transactionType, definition);
   return p;
 }
 function validateDefinition(input, current, baseline) {

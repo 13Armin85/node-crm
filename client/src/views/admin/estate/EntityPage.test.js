@@ -62,8 +62,8 @@ test('property residence filter renders a searchable relation using the form lab
   rows = []; definition = { moduleName: 'Properties', fields: [field('title'), field('residence', 'select', { label: { en: 'Choose a residence' }, relation: 'Residences' })] };
   await render('Properties');
   await act(async () => Simulate.click(button('Filters')));
-  expect(container.textContent).toContain('Choose a residence');
-  expect(container.querySelector('#filter-residence[role="combobox"]')).not.toBeNull();
+  expect(container.querySelector('#filter-residence[role="combobox"]').placeholder).toBe('Choose a residence');
+  expect(container.querySelector('.crm-entity-filters label')).toBeNull();
 });
 
 test('properties can be filtered by the assigned agent', async () => {
@@ -80,6 +80,43 @@ test('properties can be filtered by the assigned agent', async () => {
   await act(async () => Simulate.click([...document.querySelectorAll('[role="option"]')].find(option => option.textContent === 'Test Agent')));
   const url = getApi.mock.calls.filter(([url]) => url.startsWith('api/estate/Properties?')).pop()[0];
   expect(new URLSearchParams(url.split('?')[1]).get('propertyAgent')).toBe(agentId);
+});
+
+test('property filter labels appear as placeholders while remaining accessible', async () => {
+  rows = [];
+  definition = { moduleName: 'Properties', fields: [field('title'),
+    field('propertyAgent', 'select', { relation: 'Users', label: { en: 'Assigned agent' } }),
+    field('residence', 'select', { relation: 'Residences', label: { en: 'Residence' } }),
+    field('district', 'text', { catalog: 'districts', label: { en: 'District' } }),
+    field('category', 'select', { label: { en: 'Category' }, options: [{ value: 'RESIDENTIAL', label: { en: 'Residential' } }] }),
+    field('neighborhood', 'text', { label: { en: 'Neighborhood' } }),
+  ] };
+  await render('Properties'); await act(async () => { Simulate.click(button('Filters')); });
+  const filters = container.querySelector('.crm-entity-filters');
+  expect(filters.querySelector('label')).toBeNull();
+  for (const [id, label] of [['propertyAgent', 'Assigned agent'], ['residence', 'Residence'], ['district', 'District']]) {
+    const input = filters.querySelector(`#filter-${id}`);
+    expect(input.placeholder).toBe(label); expect(input.getAttribute('aria-label')).toBe(label);
+  }
+  expect(filters.querySelector('select[aria-label="Category"]').selectedOptions[0].textContent).toBe('Category');
+  expect(filters.querySelector('input[aria-label="Neighborhood"]').placeholder).toBe('Neighborhood');
+});
+
+test.each(['SALE', 'RENT'])('property editing and filters show every configured transaction status for %s', async transactionType => {
+  const choices = ['AVAILABLE', 'SOLD', 'RENTED', 'RESERVED', 'CUSTOM_WAITING'];
+  definition = { moduleName: 'Properties', fields: [field('title'), field('transactionType', 'select', { options: ['SALE', 'RENT'].map(value => ({ value, label: { en: value } })) }),
+    field('sale.status', 'select', { label: { en: 'Transaction Status' }, options: choices.map(value => ({ value, label: { en: value } })) }),
+  ] };
+  rows = [{ _id: 'property-1', title: 'Property', transactionType, sale: { status: 'RESERVED' } }];
+  await render('Properties'); await act(async () => { Simulate.click(button('Filters')); });
+  expect([...container.querySelector('select[aria-label="Transaction Status"]').options].map(option => option.value)).toEqual(['', ...choices]);
+  await act(async () => { Simulate.click(container.querySelector('button[aria-label="Edit"]')); });
+  const status = document.querySelector('select[name="sale.status"]');
+  expect([...status.options].map(option => option.value)).toEqual(['', ...choices]);
+  expect(status.value).toBe('RESERVED');
+  await act(async () => { Simulate.change(status, { target: { value: 'CUSTOM_WAITING' } }); });
+  await act(async () => { Simulate.click(button('Save')); });
+  expect(putApi).toHaveBeenCalledWith('api/estate/Properties/property-1', expect.objectContaining({ sale: expect.objectContaining({ status: 'CUSTOM_WAITING' }) }));
 });
 
 test('property suitability search supports system and existing custom multiselect fields', async () => {

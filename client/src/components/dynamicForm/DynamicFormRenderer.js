@@ -46,7 +46,7 @@ export function FileInput({ value = [], onChange, disabled }) {
     </Stack>)}
   </Stack>;
 }
-export function AsyncRelationSelect({ moduleName, value, onChange, onBlur, id, name, disabled, placeholder, refreshKey = 0 }) {
+export function AsyncRelationSelect({ moduleName, value, onChange, onBlur, id, name, disabled, placeholder, 'aria-label': ariaLabel, refreshKey = 0 }) {
   const { t, language } = useLanguage();
   const selectedValue = formValue(value);
   const [query, setQuery] = useState('');
@@ -80,7 +80,7 @@ export function AsyncRelationSelect({ moduleName, value, onChange, onBlur, id, n
     return () => { active = false; clearTimeout(timer); };
   }, [moduleName, query, disabled, refreshKey]);
   const all = selected && !options.some(option => String(formValue(option.value)) === String(selectedValue)) ? [selected, ...options] : options;
-  return <SearchableSelect id={id} name={name} value={selectedValue} placeholder={placeholder} disabled={disabled} busy={busy} error={error} noResults={!options.length}
+  return <SearchableSelect id={id} name={name} aria-label={ariaLabel || placeholder} value={selectedValue} placeholder={placeholder} disabled={disabled} busy={busy} error={error} noResults={!options.length}
     options={all.map(option => ({ value: formValue(option.value), label: formLabel(localized(option.label, language), t('Record unavailable')) }))}
     onSearch={setQuery} onBlur={onBlur} onChange={next => {
       setSelected(all.find(option => String(formValue(option.value)) === next) || null);
@@ -127,6 +127,12 @@ export default function DynamicFormRenderer({ definition, formik, readOnly = fal
       'sale.status': { 'sale.buyerType': null, 'sale.lead': null, 'sale.partnerCustomer': null, 'sale.soldAt': null },
       'sale.buyerType': { 'sale.lead': null, 'sale.partnerCustomer': null },
     };
+    if (definition.moduleName === 'Properties' && field.name === 'transactionType') {
+      const status = definition.fields.find(field => field.name === 'sale.status');
+      const options = status?.options || [];
+      resets.transactionType['sale.status'] = options.some(option => option.value === status.defaultValue) ? status.defaultValue
+        : options.some(option => option.value === 'AVAILABLE') ? 'AVAILABLE' : options[0]?.value || '';
+    }
     if (['Properties', 'Residences'].includes(definition.moduleName)) Object.entries(resets[field.name] || {}).forEach(([key, v]) => formik.setFieldValue(key, v));
   };
   const items = [...definition.fields].sort((a, b) => a.order - b.order).filter(field => {
@@ -142,7 +148,7 @@ export default function DynamicFormRenderer({ definition, formik, readOnly = fal
       let options = field.options || [];
       if (field.allowUnlistedOptions && value && !options.some(option => option.value === value)) options = [{ value, label: value }, ...options];
       if (field.name === 'subtype' && formik.values.category) options = options.filter(o => !['APARTMENT', 'RESIDENCE', 'VILLA', 'SHOP', 'OFFICE'].includes(o.value) || (formik.values.category === 'COMMERCIAL' ? ['SHOP', 'OFFICE'] : ['APARTMENT', 'RESIDENCE', 'VILLA']).includes(o.value));
-      if (field.name === 'sale.status') options = options.filter(o => o.value === 'AVAILABLE' || o.value === (formik.values.transactionType === 'RENT' ? 'RENTED' : 'SOLD'));
+      if (field.name === 'sale.status' && definition.moduleName !== 'Properties') options = options.filter(o => o.value === 'AVAILABLE' || o.value === (formik.values.transactionType === 'RENT' ? 'RENTED' : 'SOLD'));
       const common = { id, name: path, value: formValue(value) || formLabel(value), onBlur: formik.handleBlur, onChange: e => change(field, e.target.value), placeholder: localized(field.placeholder, language), isReadOnly: readOnly || field.readOnly };
       let control;
       if (field.name === 'bedroom' && field.kind === 'SYSTEM_FIELD' && ['select', 'text'].includes(field.type)) control = <BedroomSelect id={id} name={path} value={value ?? ''} options={options}

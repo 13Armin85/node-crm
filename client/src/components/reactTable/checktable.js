@@ -175,6 +175,7 @@ const CommonCheckTable = (props) => {
     setSortBy,
     state: { pageIndex, pageSize, sortBy },
   } = tableInstance;
+  const sortedRecords = useMemo(() => rows.map(row => row.original), [rows]);
 
   useEffect(() => {
     if (props.preservePage && pageIndex >= pageCount && pageIndex > 0) gotoPage(Math.max(0, pageCount - 1));
@@ -528,7 +529,7 @@ const CommonCheckTable = (props) => {
             )))}
           </Select>
         </Flex>
-        {props.renderRecords ? props.renderRecords(rows.map(row => row.original)) : <>
+        {props.renderRecords ? props.renderRecords(sortedRecords) : <>
         <Box
           overflowY={"auto"}
           dir={tableDirection}

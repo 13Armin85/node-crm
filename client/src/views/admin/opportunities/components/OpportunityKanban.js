@@ -5,7 +5,8 @@ import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
 import { createPortal } from 'react-dom';
 import { FiArrowUpRight, FiBriefcase, FiCalendar, FiCheckCircle, FiColumns, FiGrid, FiLayers, FiUser, FiXCircle } from 'react-icons/fi';
 import { tr } from 'i18n/runtime';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
+import { useLanguage } from 'i18n';
 
 export const defaultSalesStages = ['Prospecting', 'Qualification', 'Needs Analysis', 'Value Proposition',
   'Identifying Decision Makers', 'Perception Analysis', 'Proposal/Price Quote', 'Negotiation/Review', 'Closed/Won', 'Closed/Lost']
@@ -37,20 +38,13 @@ const closeDate = value => {
     ? dateFormatters.get(locale()).format(date) : null;
 };
 
-export default function OpportunityKanban({ records = [], stages = [], leadStages = [], canMove, savingId, onStageChange, onView }) {
-  const [visibleCounts, setVisibleCounts] = useState({});
-  const showMore = key => setVisibleCounts(counts => ({ ...counts, [key]: (counts[key] || 20) + 20 }));
-  const { groups, unknown } = useMemo(() => {
-    const groups = new Map(stages.map(stage => [stage.value, []])), unknown = [];
-    for (const record of records) (groups.get(stageValue(record)) || unknown).push(record);
-    return { groups, unknown };
-  }, [records, stages]);
-  const card = (record, tone, dragging = false) => {
+const OpportunityCard = memo(function OpportunityCard({ record, tone, dragging = false, stages, leadStages, canEdit, saving, onStageChange, onView }) {
+    useLanguage();
     const amount = formatAmount(record);
     const date = closeDate(record.expectedCloseDate);
     const assigned = typeof record.assignUserName === 'string' ? record.assignUserName : '';
     return <Box className={'crm-opportunity-card' + (dragging ? ' is-dragging' : '')} data-tone={tone}
-      aria-busy={savingId === record._id}>
+      aria-busy={saving}>
       <Flex className="crm-opportunity-card__eyebrow" justify="space-between" align="center">
         <Text className="crm-opportunity-card__type"><FiBriefcase aria-hidden="true" />{tr('Opportunity')}</Text>
         <FiGrid className="crm-opportunity-card__grip" aria-hidden="true" />
@@ -77,14 +71,26 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
       </Flex>}
       <Box className="crm-opportunity-card__footer">
         <Select size="sm" aria-label={tr('Sales Stage') + ': ' + (record.opportunityName || '')}
-          value={stageValue(record)} isDisabled={!canMove(record) || savingId === record._id}
+          value={stageValue(record)} isDisabled={!canEdit || saving}
           onChange={event => onStageChange(record._id, event.target.value)}>
           {!stages.some(stage => stage.value === stageValue(record)) && <option value={stageValue(record)}>{tr('pipeline.noStage')}</option>}
           {stages.map(stage => <option key={stage.value} value={stage.value}>{tr(stage.label)}</option>)}
         </Select>
       </Box>
     </Box>;
-  };
+});
+
+const EMPTY_STAGES = [];
+function OpportunityKanban({ records = [], stages = [], leadStages = EMPTY_STAGES, canMove, savingId, onStageChange, onView }) {
+  const [visibleCounts, setVisibleCounts] = useState({});
+  const showMore = key => setVisibleCounts(counts => ({ ...counts, [key]: (counts[key] || 20) + 20 }));
+  const { groups, unknown } = useMemo(() => {
+    const groups = new Map(stages.map(stage => [stage.value, []])), unknown = [];
+    for (const record of records) (groups.get(stageValue(record)) || unknown).push(record);
+    return { groups, unknown };
+  }, [records, stages]);
+  const card = (record, tone, dragging = false) => <OpportunityCard record={record} tone={tone} dragging={dragging}
+    stages={stages} leadStages={leadStages} canEdit={canMove(record)} saving={savingId === record._id} onStageChange={onStageChange} onView={onView} />;
   return <Box className="crm-opportunity-board">
     <Flex className="crm-opportunity-board__intro" justify="space-between" align="center" gap={3} wrap="wrap">
       <Box><Text className="crm-opportunity-board__title"><FiColumns aria-hidden="true" />{tr('pipeline.salesPipeline')}</Text>
@@ -139,3 +145,4 @@ export default function OpportunityKanban({ records = [], stages = [], leadStage
     </Box>}
   </Box>;
 }
+export default memo(OpportunityKanban);

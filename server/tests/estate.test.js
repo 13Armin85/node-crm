@@ -86,6 +86,22 @@ test('loaded lead relations validate and survive an edit payload', () => {
   assert.equal(cleared.partnerCustomer, null);
 });
 const base = () => ({ title: 'Test', category: 'RESIDENTIAL', subtype: 'APARTMENT', transactionType: 'SALE', price: { amount: 0, currency: 'TRY' }, area: { value: 50, type: 'NET' }, sale: { status: 'AVAILABLE' } });
+
+test('property transaction statuses use all configured choices without treating custom statuses as completed sales', () => {
+  const definition = { fields: defaults.Properties.map(field => field.name === 'sale.status' ? { ...field,
+    defaultValue: 'RESERVED', options: [...field.options, ...['RESERVED', 'CUSTOM_WAITING'].map(value => ({ value, label: { en: value } }))],
+  } : field) };
+  for (const transactionType of ['SALE', 'RENT']) for (const status of ['RESERVED', 'CUSTOM_WAITING']) {
+    const input = { ...base(), transactionType, sale: { status } };
+    const property = normalizeProperty(validateFields(definition, input), definition);
+    assert.equal(property.sale.status, status);
+    assert.equal(property.sale.soldAt, undefined);
+    assert.equal(new (require('../model/schema/property').Property)({ ...property, createBy: id }).validateSync(), undefined);
+  }
+  assert.throws(() => normalizeProperty({ ...base(), sale: { status: 'NOT_CONFIGURED' } }, definition), { field: 'sale.status' });
+  assert.equal(normalizeProperty({ ...base(), sale: {} }, definition).sale.status, 'RESERVED');
+  assert.throws(() => normalizeProperty({ ...base(), sale: { status: 'SOLD' } }, definition), { field: 'sale.buyerType' });
+});
 test('property bedroom layouts accept the bedroom-plus-reception format', () => {
   const bedroom = defaults.Properties.find(field => field.name === 'bedroom');
   assert(bedroom.options.some(option => option.value === '1+4'));

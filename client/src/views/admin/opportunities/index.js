@@ -38,6 +38,7 @@ const Index = (props) => {
   const title = "Opprtunities";
   const { definition } = useFormDefinition("Opportunities");
   const stages = definition?.fields.find(field => field.name === 'salesStage')?.options || defaultSalesStages;
+  const leadStages = definition?.fields.find(field => field.name === 'leadStage')?.options;
   const [viewMode, setViewMode] = useState(() => localStorage.getItem('crm-opportunities-view') || 'kanban');
   const [savingId, setSavingId] = useState('');
   const [action, setAction] = useState(false);
@@ -577,7 +578,7 @@ const Index = (props) => {
             <Button key={mode} leftIcon={<Icon />} aria-pressed={viewMode === mode} variant={viewMode === mode ? 'solid' : 'outline'}
               onClick={() => { setViewMode(mode); localStorage.setItem('crm-opportunities-view', mode); setSelectedValues([]); }}>{tr(label)}</Button>)}
         </ButtonGroup>}
-        renderRecords={viewMode === 'kanban' ? records => <OpportunityKanban records={records} stages={stages} leadStages={definition?.fields.find(field=>field.name==='leadStage')?.options||[]}
+        renderRecords={viewMode === 'kanban' ? records => <OpportunityKanban records={records} stages={stages} leadStages={leadStages}
           canMove={canMove} savingId={savingId} onStageChange={moveStage} onView={handleViewOpen} /> : undefined}
               onImported={() => setAction(current => !current)}
         title={title}

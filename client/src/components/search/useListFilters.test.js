@@ -80,7 +80,14 @@ test('typing reuses record accessors instead of rebuilding the search index', ()
   }
   act(() => { ReactDOM.render(<Provider store={store}><IndexedProbe /></Provider>, container); });
   const calls = accessor.mock.calls.length;
+  const original = current.data;
   for (const query of ['a', 'al', 'alice']) act(() => { current.setQuery(query); });
   expect(accessor).toHaveBeenCalledTimes(calls);
   expect(current.data.map(record => record._id)).toEqual(['1']);
+  const narrowed = current.data;
+  act(() => { current.setQuery('alic'); });
+  expect(current.data).toBe(narrowed);
+  act(() => { current.setQuery(''); });
+  expect(current.data).toBe(records);
+  expect(original).toBe(records);
 });

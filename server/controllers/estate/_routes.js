@@ -222,7 +222,7 @@ async function payload(req, previous = {}) {
       sale: { ...previous.sale, ...values.sale },
     }, definition);
     values.name = values.title;
-    values.status = values.sale.status === 'SOLD' ? 'Sold' : values.sale.status === 'RENTED' ? 'Rented' : 'Available';
+    values.status = values.sale.status === 'SOLD' ? 'Sold' : values.sale.status === 'RENTED' ? 'Rented' : values.sale.status === 'AVAILABLE' ? 'Available' : values.sale.status;
     if (values.residence) await related(req, 'Residences', values.residence, 'residence');
     for (const [field, moduleName] of [['propertyAgent', 'Users'], ['propertyOwner', 'Contacts']]) {
       if (values[field] === '') values[field] = null;

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const puppeteer = require('../server/node_modules/puppeteer');
 async function main() {
-  const root = path.resolve(process.env.CRM_BUILD_ROOT || path.join(__dirname, '../layout-artifacts/mobile-pwa/release'));
+  const root = path.resolve(process.env.CRM_BUILD_ROOT || process.argv[2] || path.join(__dirname, '../layout-artifacts/mobile-pwa/release'));
   const artifacts = path.resolve(__dirname, '../layout-artifacts/pipeline');
   fs.mkdirSync(artifacts, { recursive: true });
   const actor = { _id: '100000000000000000000001', firstName: 'Test', lastName: 'Admin', role: 'admin', username: 'admin@example.test' };
@@ -140,13 +140,14 @@ async function main() {
     await page.focus('.crm-record-form input[name="firstName"]');
     await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control');
     await page.keyboard.type('Edited first');
+    const successToast = page.waitForSelector('.Toastify__toast--success');
     await page.click('.crm-record-form .chakra-modal__footer button');
+    await successToast;
     console.log('CHECK: user save requested');
     await page.waitForSelector('.crm-record-form', { hidden: true });
     await page.waitForFunction(() => [...document.querySelectorAll('.crm-record-row')].some(node => node.textContent.includes('Edited first')));
     assert.equal(await page.$eval('button[aria-current="page"]', node => node.textContent), '2');
     assert.equal(userWrites, 1);
-    await page.waitForSelector('.Toastify__toast--success');
     await page.screenshot({ path: path.join(artifacts, 'user-edit-page-two.png') });
     assert.deepEqual(errors, []);
     console.log('PASS: editing a user on page two keeps that page and shows the global success message');

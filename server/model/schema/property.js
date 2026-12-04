@@ -57,7 +57,8 @@ const propertySchema = new mongoose.Schema({
     floor: String,
     area: { value: { type: Number, min: 0 }, type: { type: String }, unit: { type: String, default: 'M2', enum: ['M2'] } },
     sale: {
-        status: { type: String, enum: ['AVAILABLE', 'SOLD', 'RENTED'], default: 'AVAILABLE' },
+        // Allowed statuses come from the current property form definition.
+        status: { type: String, default: 'AVAILABLE' },
         buyerType: { type: String, enum: ['LEAD', 'PARTNER_CUSTOMER', null], default: null },
         lead: { type: mongoose.Schema.Types.ObjectId, ref: 'Leads', default: null },
         partnerCustomer: { type: mongoose.Schema.Types.ObjectId, ref: 'PartnerCustomers', default: null },

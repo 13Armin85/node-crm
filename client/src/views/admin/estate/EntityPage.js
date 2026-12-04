@@ -270,8 +270,9 @@ export function EntityPage({ moduleName }) {
               {filterNames.map((key) => {
                 const field = definition?.fields.find((item) => fieldPath(item) === key);
                 if (!field || field.enabled === false) return null;
-                if (field.relation || field.catalog) return <FormControl key={key}><FormLabel fontSize="sm" htmlFor={`filter-${key}`}>{localized(field.label, language)}</FormLabel>
-                  <AsyncRelationSelect id={`filter-${key}`} moduleName={field.relation || field.catalog} value={filters[key] || ''} onChange={value => updateFilter(key, value)} />
+                const label = localized(field.label, language);
+                if (field.relation || field.catalog) return <FormControl key={key}>{moduleName !== 'Properties' && <FormLabel fontSize="sm" htmlFor={`filter-${key}`}>{label}</FormLabel>}
+                  <AsyncRelationSelect id={`filter-${key}`} aria-label={label} placeholder={moduleName === 'Properties' ? label : undefined} moduleName={field.relation || field.catalog} value={filters[key] || ''} onChange={value => updateFilter(key, value)} />
                 </FormControl>;
                 if (key === 'bedroom') return <FormControl key={key}>
                   <BedroomSelect id="filter-bedroom" aria-label={localized(field.label, language)} placeholder={localized(field.label, language)} options={field.options} value={filters[key] || ''} onChange={value => updateFilter(key, value)} />

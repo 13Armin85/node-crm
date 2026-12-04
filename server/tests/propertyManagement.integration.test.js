@@ -162,4 +162,32 @@ test('property layouts, assigned agents, reusable owners and lead relationships 
   await Lead.create({ createBy: admin._id });
   const sparse = (await api('GET', '/lead')).data.find(item => item._id !== row._id);
   assert.equal(sparse.associatedListing, null); assert.equal(sparse.assignUser, null);
+
+  await t.test('configured property transaction statuses save, filter and follow future form changes', async () => {
+    const current = (await api('GET', '/estate/definitions/Properties')).data;
+    const custom = value => ({ value, label: { en: value, fa: value, tr: value } });
+    const saveOptions = async options => {
+      const current = (await api('GET', '/estate/definitions/Properties')).data;
+      const saved = await api('PUT', '/estate/definitions/Properties', { ...current, fields: current.fields.map(field => field.name === 'sale.status'
+        ? { ...field, defaultValue: 'AVAILABLE', options } : field) });
+      assert.equal(saved.status, 200, JSON.stringify(saved));
+    };
+    const options = [...current.fields.find(field => field.name === 'sale.status').options, custom('RESERVED'), custom('CUSTOM_WAITING')];
+    await saveOptions(options);
+    for (const transactionType of ['SALE', 'RENT']) {
+      const created = await api('POST', '/estate/Properties', { ...payload, title: 'Custom status ' + transactionType, transactionType, sale: { status: 'RESERVED' } });
+      assert.equal(created.status, 201, JSON.stringify(created));
+      assert.equal(created.data.sale.status, 'RESERVED');
+      assert.equal((await Property.findById(created.data._id).lean()).sale.status, 'RESERVED');
+      const changed = await api('PUT', '/estate/Properties/' + created.data._id, { sale: { status: 'CUSTOM_WAITING' } });
+      assert.equal(changed.status, 200, JSON.stringify(changed));
+      assert.equal(changed.data.sale.status, 'CUSTOM_WAITING');
+      assert.equal((await api('PUT', '/estate/Properties/' + created.data._id, { sale: { status: 'UNLISTED' } })).status, 400);
+    }
+    const filtered = await api('GET', '/estate/Properties?sale.status=CUSTOM_WAITING');
+    assert.equal(filtered.status, 200); assert.equal(filtered.data.total, 2);
+    await saveOptions([...options, custom('NEXT_STATUS')]);
+    const changed = await api('PUT', '/estate/Properties/' + property.data._id, { sale: { status: 'NEXT_STATUS' } });
+    assert.equal(changed.status, 200, JSON.stringify(changed)); assert.equal(changed.data.sale.status, 'NEXT_STATUS');
+  });
 });

@@ -55,6 +55,6 @@ function normalizeOpportunity(body, previous = {}, definition, requireAmounts = 
   return result;
 }
 function decorateOpportunity(record, definition) {
-  return { ...record, leadStage: inferLeadStage(record), probability: stageProbability(record.salesStage, definition?.fields.find(field => field.name === 'salesStage')?.options) };
+  return { ...record, opportunityName: require('./personNames').opportunityFullName(record), leadStage: inferLeadStage(record), probability: stageProbability(record.salesStage, definition?.fields.find(field => field.name === 'salesStage')?.options) };
 }
 module.exports = { defaultStages, initialSalesStage, outcome, stageProbability, normalizeOpportunity, decorateOpportunity, inferLeadStage };

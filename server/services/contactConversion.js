@@ -8,7 +8,7 @@ async function convertContact(req) {
   const definition = await require('./formDefinitions').getDefinition('Contacts');
   const { _duplicateKeys, __v, ...values } = contact;
   const snapshot = { contactId: String(contact._id), values, fields: definition?.fields || [] };
-  const name = contact.fullName || [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email || 'Contact';
+  const name = require('./personNames').contactFullName(contact) || contact.email || 'Contact';
   const properties = [...new Set([...(contact.interestProperty || []), ...(contact.relatedProperties || [])].map(String))];
   const configured = await require('./formDefinitions').getDefinition('Opportunities');
   const payload = { sourceContact: contact._id, contact: contact._id, opportunityName: name,

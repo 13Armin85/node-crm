@@ -277,7 +277,7 @@ const genrateOfferLetter = async (req, res) => {
       const lead = await Lead.findOne({
         _id: new mongoose.Types.ObjectId(req?.body?.lead),
       }).lean();
-      purchaser = lead?.leadName;
+      purchaser = require('../../services/personNames').leadFullName(lead);
     }
     if (req?.body?.contact) {
       const contact = await Contact?.findOne({
@@ -357,7 +357,9 @@ const genrateOfferLetter = async (req, res) => {
       }).lean();
 
       const contactFeild = new Contact({
-        fullName: lead?.leadName,
+        firstName: lead?.leadName,
+        lastName: lead?.leadLastName,
+        fullName: require('../../services/personNames').leadFullName(lead),
         email: lead?.leadEmail,
         phoneNumber: lead?.leadPhoneNumber,
         campaign: lead?.leadCampaign,
@@ -525,7 +527,7 @@ const view = async (req, res) => {
     { $match: require('../../services/userRoles').isAdmin(req.actor) ? {} : { 'users.deleted': false } },
     {
       $addFields: {
-        senderName: { $concat: ["$users.firstName", " ", "$users.lastName"] },
+        senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
         deleted: {
           $cond: [
             { $eq: ["$contact.deleted", false] },
@@ -536,24 +538,14 @@ const view = async (req, res) => {
         createByName: {
           $cond: {
             if: "$contact",
-            then: {
-              $concat: [
-                "$contact.title",
-                " ",
-                "$contact.firstName",
-                " ",
-                "$contact.lastName",
-              ],
-            },
-            else: { $concat: ["$createByrefLead.leadName"] },
+            then: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
+            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead'),
           },
         },
         salesAgentName: {
           $cond: {
             if: { $ne: ["$salesAgent", null] },
-            then: {
-              $concat: ["$salesAgent.firstName", " ", "$salesAgent.lastName"],
-            },
+            then: require('../../services/personNames').mongoPersonName('$salesAgent', 'user'),
             else: "",
           },
         },
@@ -598,7 +590,7 @@ const view = async (req, res) => {
     { $match: require('../../services/userRoles').isAdmin(req.actor) ? {} : { 'users.deleted': false } },
     {
       $addFields: {
-        senderName: { $concat: ["$users.firstName", " ", "$users.lastName"] },
+        senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
         deleted: {
           $cond: [
             { $eq: ["$createByRef.deleted", false] },
@@ -609,16 +601,8 @@ const view = async (req, res) => {
         createByName: {
           $cond: {
             if: "$createByRef",
-            then: {
-              $concat: [
-                "$createByRef.title",
-                " ",
-                "$createByRef.firstName",
-                " ",
-                "$createByRef.lastName",
-              ],
-            },
-            else: { $concat: ["$createByrefLead.leadName"] },
+            then: require('../../services/personNames').mongoPersonName('$createByRef', 'contact'),
+            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead'),
           },
         },
       },

@@ -101,7 +101,7 @@ const index = async (req, res) => {
             },
             {
                 $addFields: {
-                    senderName: { $concat: ["$users.firstName", " ", "$users.lastName"] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: {
                         $cond: [
                             { $eq: ["$contact.deleted", false] },
@@ -112,16 +112,8 @@ const index = async (req, res) => {
                     createByName: {
                         $cond: {
                             if: "$contact",
-                            then: {
-                                $concat: [
-                                    "$contact.title",
-                                    " ",
-                                    "$contact.firstName",
-                                    " ",
-                                    "$contact.lastName",
-                                ],
-                            },
-                            else: { $concat: ["$createByrefLead.leadName"] },
+                            then: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
+                            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead'),
                         },
                     },
                 },
@@ -192,7 +184,7 @@ const view = async (req, res) => {
             { $unwind: { path: "$salesAgent", preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    senderName: { $concat: ["$users.firstName", " ", "$users.lastName"] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: {
                         $cond: [
                             { $eq: ["$contact.deleted", false] },
@@ -203,24 +195,14 @@ const view = async (req, res) => {
                     createByName: {
                         $cond: {
                             if: "$contact",
-                            then: {
-                                $concat: [
-                                    "$contact.title",
-                                    " ",
-                                    "$contact.firstName",
-                                    " ",
-                                    "$contact.lastName",
-                                ],
-                            },
-                            else: { $concat: ["$createByrefLead.leadName"] },
+                            then: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
+                            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead'),
                         },
                     },
                     salesAgentName: {
                         $cond: {
                             if: { $ne: ["$salesAgent", null] },
-                            then: {
-                                $concat: ["$salesAgent.firstName", " ", "$salesAgent.lastName"],
-                            },
+                            then: require('../../services/personNames').mongoPersonName('$salesAgent', 'user'),
                             else: "",
                         },
                     },

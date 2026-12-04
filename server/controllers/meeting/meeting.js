@@ -43,7 +43,7 @@ const index = async (req, res) => {
             {
                 $addFields: {
                     attendesArray: '$contact.email',
-                    createdByName: '$users.username',
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                 }
             },
             {
@@ -96,7 +96,7 @@ const view = async (req, res) => {
             {
                 $addFields: {
                     // attendesArray: '$contact.email',
-                    createdByName: '$users.username',
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                 }
             },
             {

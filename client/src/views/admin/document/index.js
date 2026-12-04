@@ -54,6 +54,7 @@ import ShareRecordButton from "components/ShareRecordButton";
 import SharedRecordBadge from "components/SharedRecordBadge";
 import { HasAccess } from "../../../redux/accessUtils";
 import { getStoredUser } from "services/authSession";
+import { formLabel } from 'utils/formValue';
 import { isAdmin } from "roles";
 import { notifyDocumentsChanged, useDocumentChanges } from 'services/documentEvents';
 
@@ -67,10 +68,7 @@ const entityEndpoint = (type) => ({
 
 const optionLabel = (item, type) => {
   if (type === "Property") return item.title || item.name || item.propertyAddress;
-  if (type === "Lead") return item.leadName || item.leadEmail;
-  if (type === "Opportunity") return item.opportunityName;
-  if (type === "PartnerCustomer") return item.companyName || item.fullName;
-  return item.fullName || [item.firstName, item.lastName].filter(Boolean).join(" ") || item.email;
+  return formLabel(item) || item.email || item.leadEmail;
 };
 
 const DocumentPage = () => {

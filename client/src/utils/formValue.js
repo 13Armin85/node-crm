@@ -1,5 +1,6 @@
 // Values coming from populated API relations and legacy form definitions are
 // sometimes objects. Native inputs/options must receive primitive values.
+import { personFullName, opportunityFullName } from './personNames';
 export const formValue = (value) => {
   if (value == null || value === "undefined" || value === "[object Object]") return "";
   if (typeof value !== "object") return value;
@@ -18,10 +19,9 @@ export const formLabel = (value, fallback = "") => {
       .trim();
     return /^[a-f\d]{24}$/i.test(text) ? fallback : text || fallback;
   }
-  const fullName = [value.firstName, value.lastName].filter(part => typeof part === "string" && part.trim()).join(" ");
+  if (value.opportunityName) return opportunityFullName(value);
+  const fullName = personFullName(value);
   if (fullName) return fullName;
-  const leadName = [value.leadName, value.leadLastName].filter(part => typeof part === 'string' && part.trim()).join(' ');
-  if (leadName) return leadName;
   for (const key of ["companyName", "fullName", "name", "opportunityName", "title", "username", "leadName", "email", "leadEmail", "label", "text", "value"]) {
     if (value[key] != null && value[key] !== value) {
       const label = formLabel(value[key]);

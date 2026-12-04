@@ -257,31 +257,15 @@ const view = async (req, res) => {
           assignUserName: {
             $cond: {
               if: "$assignedToData",
-              then: {
-                $concat: [
-                  "$assignedToData.firstName",
-                  " ",
-                  "$assignedToData.lastName",
-                ],
-              },
+              then: require('../../services/personNames').mongoPersonName('$assignedToData', 'user'),
               else: { $concat: [""] },
             },
           },
           oppotunityName: "$oppotunityData.opportunityName",
-          createdByName: {
-            $concat: ["$users.firstName", " ", "$users.lastName"],
-          },
-          modifiedUserName: {
-            $concat: [
-              "$modifiedByUser.firstName",
-              " ",
-              "$modifiedByUser.lastName",
-            ],
-          },
-          contactName: {
-            $concat: ["$contactData.firstName", " ", "$contactData.lastName"],
-          },
-          accountName: "$accountData.name",
+          createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
+          modifiedUserName: require('../../services/personNames').mongoPersonName('$modifiedByUser', 'user'),
+          contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+          accountName: require('../../services/personNames').mongoPersonName('$accountData'),
         },
       },
       {
@@ -318,10 +302,8 @@ const view = async (req, res) => {
       { $unwind: { path: "$accountData", preserveNullAndEmptyArrays: true } },
       {
         $addFields: {
-          contactName: {
-            $concat: ["$contactData.firstName", " ", "$contactData.lastName"],
-          },
-          accountName: "$accountData.name",
+          contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+          accountName: require('../../services/personNames').mongoPersonName('$accountData'),
         },
       },
       { $project: { contactData: 0, accountData: 0 } },

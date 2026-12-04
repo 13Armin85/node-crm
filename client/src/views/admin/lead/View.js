@@ -426,7 +426,7 @@ const View = () => {
       ) : (
         <>
           <Heading size="lg" mt={0} m={3}>
-            {data?.leadName || ""}
+            {formLabel(data)}
           </Heading>
           <LeadOwner lead={data} />
           <Box className="crm-unified-record-details">

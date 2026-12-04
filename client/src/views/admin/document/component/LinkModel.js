@@ -101,7 +101,7 @@ const Link = (props) => {
       setData((prevData) => [
         // ...prevData,
         ...(result?.data?.map((item) => ({
-          label: item?.firstName + " " + item?.lastName,
+          label: formLabel(item),
           value: item?._id,
         })) || []),
       ]);
@@ -113,7 +113,7 @@ const Link = (props) => {
       setData((prevData) => [
         // ...prevData,
         ...(result?.data?.map((item) => ({
-          label: item?.leadName,
+          label: formLabel(item),
           value: item?._id,
         })) || []),
       ]);

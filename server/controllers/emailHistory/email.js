@@ -55,7 +55,7 @@ const index = async (req, res) => {
             { $unwind: { path: '$createByrefLead', preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    senderName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: {
                         $cond: [
                             { $eq: ['$createByRef.deleted', false] },
@@ -66,8 +66,8 @@ const index = async (req, res) => {
                     createByName: {
                         $cond: {
                             if: '$createByRef',
-                            then: { $concat: ['$createByRef.title', ' ', '$createByRef.firstName', ' ', '$createByRef.lastName'] },
-                            else: { $concat: ['$createByrefLead.leadName'] }
+                            then: require('../../services/personNames').mongoPersonName('$createByRef', 'contact'),
+                            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead')
                         }
                     },
                 }
@@ -153,14 +153,14 @@ const view = async (req, res) => {
                     createByName: {
                         $cond: {
                             if: '$createByRef',
-                            then: { $concat: ['$createByRef.title', ' ', '$createByRef.firstName', ' ', '$createByRef.lastName'] },
-                            else: { $concat: ['$createByrefLead.leadName'] }
+                            then: require('../../services/personNames').mongoPersonName('$createByRef', 'contact'),
+                            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead')
                         }
                     },
                     salesAgentName: {
                         $cond: {
                             if: '$salesAgent',
-                            then: { $concat: ['$salesAgent.firstName', ' ', '$salesAgent.lastName'] },
+                            then: require('../../services/personNames').mongoPersonName('$salesAgent', 'user'),
                             else: ''
                         }
                     },

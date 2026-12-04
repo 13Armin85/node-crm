@@ -12,6 +12,7 @@ import { formValue } from 'utils/formValue';
 import { roomPlanMatches, isRoomPlanField } from 'utils/roomPlans';
 import { useRecordEditing, canEditRecordField } from './recordEditing';
 import RecordFieldEditor from './RecordFieldEditor';
+import { leadFullName, personFullName, opportunityFullName } from 'utils/personNames';
 
 const relationPaths = { Users: '/userView/', Contacts: '/contactView/', Leads: '/leadView/', Properties: '/propertyView/', Opportunities: '/opportunitiesView/', 'Partner Customers': '/partner-customers/' };
 function RecordField({ field, value, label, record, language, t }) {
@@ -46,7 +47,13 @@ export default function RecordFields({ definition, record, title }) {
   const fields = [...(definition?.fields || [])].sort((a, b) => (a.order || 0) - (b.order || 0)).filter(field => field.enabled !== false && !['password', 'authVersion', 'deleted', 'avatarFilename', 'avatarVersion'].includes(field.name));
   return <section className="crm-detail-surface crm-record-information">{title && <Heading size="sm" mb={4}>{title}</Heading>}{editing?.editable && <Text fontSize="sm" color="var(--crm-muted)" mb={3}>{t('details.doubleClick')}</Text>}<dl className="crm-record-fields">
     {fields.map(field => {
-      const value = getIn(record, fieldPath(field)) ?? getIn(record, field.name), label = t(localized(field.label, language) || field.name.replace(/([a-z])([A-Z])/g, '$1 $2'));
+      let value = getIn(record, fieldPath(field)) ?? getIn(record, field.name);
+      if (field.kind !== 'CUSTOM_FIELD') {
+        if (field.name === 'leadName') value = leadFullName(record) || value;
+        if (field.name === 'fullName') value = personFullName(record) || value;
+        if (field.name === 'opportunityName') value = opportunityFullName(record) || value;
+      }
+      const label = field.name === 'leadName' && definition?.moduleName === 'Leads' ? t('Full Name') : t(localized(field.label, language) || field.name.replace(/([a-z])([A-Z])/g, '$1 $2'));
       return <RecordField key={fieldPath(field)} {...{ field, value, label, record, language, t }} />;
     })}
   </dl></section>;

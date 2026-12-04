@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { isAdmin } from 'roles';
 import { LocalizedText, tr } from 'i18n/runtime';
 import {
@@ -178,8 +179,8 @@ export const FirstStepper = (props) => {
                   return (
                     <option value={item?._id} key={item?._id}>
                       {values?.category === "contact"
-                        ? `${item?.firstName} ${item?.lastName}`
-                        : item?.leadName}
+                        ? formLabel(item)
+                        : formLabel(item)}
                     </option>
                   );
                 })}

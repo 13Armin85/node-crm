@@ -11,12 +11,16 @@ import CurrencyAmount from 'components/CurrencyAmount';
 import { formValue, formLabel } from 'utils/formValue';
 import { getApi } from 'services/api';
 import { recordValue } from 'utils/exportRecords';
+import { leadFullName, personFullName, opportunityFullName } from 'utils/personNames';
 
 const protectedFields = new Set(['_id','__v','password','authVersion','avatarFilename','avatarVersion','deleted','_duplicateKeys','customFields']);
 export const tableFields = definition => [...(definition?.fields || [])].filter(field => field.enabled !== false && !protectedFields.has(field.name)).sort((a,b)=>(a.order||0)-(b.order||0));
 export const tableFieldValue = (record,field) => {
-  if (field.name === 'fullName') return [record.firstName, record.lastName].filter(Boolean).join(' ') || record.fullName;
-  if (field.name === 'leadName') return [record.leadName, record.leadLastName].filter(Boolean).join(' ');
+  if (field.kind !== 'CUSTOM_FIELD') {
+    if (field.name === 'fullName' || field.name === 'firstName') return personFullName(record);
+    if (field.name === 'leadName') return leadFullName(record);
+    if (field.name === 'opportunityName') return opportunityFullName(record);
+  }
   const value = getIn(record,fieldPath(field)) ?? getIn(record,field.name);
   return field.name === 'leadMobile' && !value ? record.leadPhoneNumber : value;
 };
@@ -53,10 +57,11 @@ export function mergeFormColumns(base,definition,moduleName,language) {
     if(!field) return removed.has(name)||definition.fields.some(field=>field.name===matchName&&field.enabled===false)?[]:[column];
     const id=fieldPath(field); if(used.has(id))return[]; used.add(id);
     const generated=field.kind==='CUSTOM_FIELD'||field.relation||isPhoneField(field.name,field)||field.name==='probability'||primaryNames[moduleName]===field.name||['currency','date','datetime'].includes(field.type)||field.options?.length;
-    return [{...column,id,accessor:row=>tableFieldValue(row,field),Header:localized(field.label,language)||column.Header,field,
+    const fullNameHeader = (moduleName === 'Leads' && field.name === 'leadName') || field.name === 'firstName';
+    return [{...column,id,accessor:row=>tableFieldValue(row,field),Header:fullNameHeader ? localized({ en:'Full Name', fa:'نام کامل', tr:'Ad Soyad' },language) : localized(field.label,language)||column.Header,field,
       ...(generated?{cell:({row})=><TableFieldValue field={field} value={tableFieldValue(row.original,field)} record={row.original} moduleName={moduleName} />}:{}),exportValue:column.exportValue}];
   });
-  const extra=fields.filter(field=>!used.has(fieldPath(field))).map(field=>({id:fieldPath(field),accessor:row=>tableFieldValue(row,field),Header:localized(field.label,language)||field.name,field,isSortable:true,cell:({row})=><TableFieldValue field={field} value={tableFieldValue(row.original,field)} record={row.original} moduleName={moduleName} />}));
+  const extra=fields.filter(field=>!used.has(fieldPath(field))).map(field=>({id:fieldPath(field),accessor:row=>tableFieldValue(row,field),Header:moduleName==='Leads'&&field.name==='leadName'?localized({en:'Full Name',fa:'نام کامل',tr:'Ad Soyad'},language):localized(field.label,language)||field.name,field,isSortable:true,cell:({row})=><TableFieldValue field={field} value={tableFieldValue(row.original,field)} record={row.original} moduleName={moduleName} />}));
   const at=columns.findIndex(column=>['action','actions','transferToOpportunity'].includes(column.accessor||column.id));
   return at<0?[...columns,...extra]:[...columns.slice(0,at),...extra,...columns.slice(at)];
 }

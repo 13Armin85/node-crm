@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { LocalizedText, tr } from 'i18n/runtime';
 import {
   Button,
@@ -81,7 +82,7 @@ export const BankDetails = (props) => {
         <table>
         <tr>
           <td><b>Name:</b></td>
-          <td>${findLeadName?.leadName || findContactName?.fullName}</td>
+          <td>${formLabel(findLeadName || findContactName)}</td>
         </tr>
         <tr>
           <td><b>Account Name:</b></td>

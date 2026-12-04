@@ -17,6 +17,7 @@ import CommonCheckTable from "components/reactTable/checktable";
 import { fetchLeadCustomFiled } from "../../redux/slices/leadCustomFiledSlice";
 import { useDispatch } from "react-redux";
 import { getApi } from "services/api";
+import { formLabel } from 'utils/formValue';
 
 const UserModel = (props) => {
   const {
@@ -54,7 +55,7 @@ const UserModel = (props) => {
       Header: tr("email Id"),
       accessor: "username",
     },
-    { Header: tr("first Name"), accessor: "firstName" },
+    { Header: tr("Full Name"), id: "firstName", accessor: formLabel },
     { Header: tr("last Name"), accessor: "lastName" },
     ...(fieldName !== "salesAgent" ? [roleHeader] : []),
   ];

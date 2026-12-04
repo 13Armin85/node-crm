@@ -1,6 +1,7 @@
 import { getIn } from 'formik';
 import { formLabel, formValue } from './formValue';
 import { matchesSearch, normalizeSearchText } from './searchText';
+import { leadFullName, personFullName, opportunityFullName } from './personNames';
 
 export function listFilterKey(value = '') {
   const key = String(value).replace(/Search$/, '');
@@ -17,6 +18,7 @@ export function buildListSearchIndex(records, columns = []) {
       return typeof value === 'object' ? formLabel(value) : value;
     }) : Object.values(item).filter(value => ['string', 'number'].includes(typeof value));
     values.push(...identityValues(item));
+    values.push(personFullName(item), opportunityFullName(item));
     for (const source of [...(item.convertedLeads || []), ...(item.convertedContacts || [])]) values.push(...identityValues(source.values));
     return { record: item, text: values.map(value => normalizeSearchText(value).replace(/\s/g, '')).join('\n') };
   });
@@ -32,7 +34,10 @@ export function filterListText(records, query, columns = []) {
 export function filterListFields(records, values = {}, fields = []) {
   if (!Object.values(values).some(value => value != null && value !== '')) return records;
   return records.filter(record => fields.every(field => {
-    const value = getIn(record, field.name) ?? getIn(record, `customFields.${field.name}`), selected = values[field.name];
+    let value = getIn(record, field.name) ?? getIn(record, `customFields.${field.name}`);
+    if (field.kind !== 'CUSTOM_FIELD' && field.name === 'leadName') value = leadFullName(record);
+    if (field.kind !== 'CUSTOM_FIELD' && field.name === 'fullName') value = personFullName(record);
+    const selected = values[field.name];
     if (['date', 'datetime', 'datetime-local'].includes(field.type)) {
       const from = values[`from${field.name}`], to = values[`to${field.name}`];
       if (!from && !to) return true;

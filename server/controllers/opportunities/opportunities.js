@@ -86,19 +86,19 @@ const index = async (req, res) => {
 
             {
                 $addFields: {
-                    createdByName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
-                    // assignUserName: { $concat: ['$assignUsers.firstName', ' ', '$assignUsers.lastName'] },
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
+                    // assignUserName: require('../../services/personNames').mongoPersonName('$assignUsers', 'user'),
                     assignUserName: {
                         $cond: {
                             if: '$assignUsers',
-                            then: { $concat: ['$assignUsers.firstName', ' ', '$assignUsers.lastName'] },
+                            then: require('../../services/personNames').mongoPersonName('$assignUsers', 'user'),
                             else: { $concat: [''] }
                         }
                     },
-                    modifiedUserName: { $concat: ['$modifiedByUser.firstName', ' ', '$modifiedByUser.lastName'] },
-                    accountName2: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] },
-                    contactName: { $ifNull: ['$contactData.fullName', { $trim: { input: { $concat: [{ $ifNull: ['$contactData.firstName', ''] }, ' ', { $ifNull: ['$contactData.lastName', ''] }] } } }] },
-                    leadName: '$leadData.leadName',
+                    modifiedUserName: require('../../services/personNames').mongoPersonName('$modifiedByUser', 'user'),
+                    accountName2: require('../../services/personNames').mongoPersonName('$accountData'),
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData'),
+                    leadName: require('../../services/personNames').mongoPersonName('$leadData', 'lead'),
                     leadStage: { $ifNull: ['$leadStage', { $ifNull: ['$leadData.leadState', { $ifNull: ['$leadData.leadStatus', { $ifNull: [{ $arrayElemAt: ['$contactData.convertedLeads.values.leadState', 0] }, { $ifNull: [{ $arrayElemAt: ['$contactData.convertedLeads.values.leadStatus', 0] }, '$contactData.state'] }] }] }] }] },
                     propertyNames: '$propertyData.title'
                 }
@@ -178,19 +178,19 @@ const view = async (req, res) => {
 
             {
                 $addFields: {
-                    createdByName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
-                    // assignUserName: { $concat: ['$assignUsers.firstName', ' ', '$assignUsers.lastName'] },
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
+                    // assignUserName: require('../../services/personNames').mongoPersonName('$assignUsers', 'user'),
                     assignUserName: {
                         $cond: {
                             if: '$assignUsers',
-                            then: { $concat: ['$assignUsers.firstName', ' ', '$assignUsers.lastName'] },
+                            then: require('../../services/personNames').mongoPersonName('$assignUsers', 'user'),
                             else: { $concat: [''] }
                         }
                     },
-                    modifiedUserName: { $concat: ['$modifiedByUser.firstName', ' ', '$modifiedByUser.lastName'] },
-                    accountName2: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] },
-                    contactName: { $ifNull: ['$contactData.fullName', { $trim: { input: { $concat: [{ $ifNull: ['$contactData.firstName', ''] }, ' ', { $ifNull: ['$contactData.lastName', ''] }] } } }] },
-                    leadName: '$leadData.leadName',
+                    modifiedUserName: require('../../services/personNames').mongoPersonName('$modifiedByUser', 'user'),
+                    accountName2: require('../../services/personNames').mongoPersonName('$accountData'),
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData'),
+                    leadName: require('../../services/personNames').mongoPersonName('$leadData', 'lead'),
                     leadStage: { $ifNull: ['$leadStage', { $ifNull: ['$leadData.leadState', { $ifNull: ['$leadData.leadStatus', { $ifNull: [{ $arrayElemAt: ['$contactData.convertedLeads.values.leadState', 0] }, { $ifNull: [{ $arrayElemAt: ['$contactData.convertedLeads.values.leadStatus', 0] }, '$contactData.state'] }] }] }] }] },
                     propertyNames: '$propertyData.title'
                 }

@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { isAdmin } from 'roles';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
 import {
@@ -188,7 +189,7 @@ const UserDetailsForm = (props) => {
                 {leadList?.map((item) => {
                   return (
                     <option value={item?._id} key={item?._id}>
-                      {item?.leadName}
+                      {formLabel(item)}
                     </option>
                   );
                 })}

@@ -46,8 +46,8 @@ const ownerFields = ['createBy', 'assignUser', 'assignedTo', 'assignedToUser', '
 const owners = record => ownerFields.map(key => idOf(record?.[key])).filter(Boolean);
 const assignee = record => idOf(record?.assignUser || record?.assignedTo || record?.assignedToUser || record?.salesAgent);
 const statusOf = record => record?.sale?.status || record?.leadStatus || record?.salesStage || record?.invoiceStatus || record?.status;
-const recordName = record => record?.title || record?.leadName || record?.opportunityName
-    || record?.fullName || record?.companyName || record?.name || record?.agenda || record?.subject
+const recordName = record => record?.title || require('./personNames').opportunityFullName(record) || require('./personNames').personFullName(record)
+    || record?.companyName || record?.name || record?.agenda || record?.subject
     || record?.templateName || record?.folderName || [record?.firstName, record?.lastName].filter(Boolean).join(' ')
     || record?.invoiceNumber || record?.fileName || '';
 

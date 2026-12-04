@@ -107,8 +107,8 @@ const view = async (req, res) => {
           setCategory: {
             $cond: {
               if: "$contactList",
-              then: "$contactList.fullName",
-              else: "$leadList.leadName",
+              then: require('../../services/personNames').mongoPersonName('$contactList'),
+              else: require('../../services/personNames').mongoPersonName('$leadList', 'lead'),
             },
           },
         },

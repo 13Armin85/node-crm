@@ -596,7 +596,7 @@ const AddEdit = (props) => {
                           <option
                             value={item?._id}
                             key={item?._id}
-                          >{`${item?.firstName} ${item?.lastName}`}</option>
+                          >{formLabel(item)}</option>
                         );
                       })}
                     </Select>
@@ -839,7 +839,7 @@ const AddEdit = (props) => {
                             <option
                               value={item?._id}
                               key={item?._id}
-                            >{`${item?.firstName} ${item?.lastName}`}</option>
+                            >{formLabel(item)}</option>
                           );
                         })}
                     </Select>

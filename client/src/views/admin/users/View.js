@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import WorkspaceInformation, { LegacyInformationOnly } from 'components/record/WorkspaceInformation';
 import { Portal } from '@chakra-ui/react';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
@@ -122,7 +123,7 @@ const View = () => {
               <GridItem colSpan={{ base: 12, md: 6 }}>
                 <Heading size="md" mb={3} textTransform={"capitalize"}>
                   {data?.firstName || data?.lastName
-                    ? `${data?.firstName} ${data?.lastName}`
+                    ? formLabel(data)
                     : tr("User")}{" "}<LocalizedText text="Information" /></Heading>
               </GridItem>
               <GridItem colSpan={{ base: 12, md: 6 }}>

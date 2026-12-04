@@ -71,14 +71,14 @@ const index = async (req, res) => {
                     assignUserName: {
                         $cond: {
                             if: '$assignUsers',
-                            then: { $concat: ['$assignUsers.firstName', ' ', '$assignUsers.lastName'] },
+                            then: require('../../services/personNames').mongoPersonName('$assignUsers', 'user'),
                             else: { $concat: [''] }
                         }
                     },
-                    createdByName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
-                    modifiedUserName: { $concat: ['$modifiedByUser.firstName', ' ', '$modifiedByUser.lastName'] },
-                    contactName: { $concat: ['$contactData.firstName', ' ', '$contactData.lastName'] },
-                    accountName: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] }
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
+                    modifiedUserName: require('../../services/personNames').mongoPersonName('$modifiedByUser', 'user'),
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+                    accountName: require('../../services/personNames').mongoPersonName('$accountData')
                 }
             },
             { $project: { users: 0, contactData: 0, accountData: 0, modifiedByUser: 0, assignedToData: 0 } },
@@ -203,15 +203,15 @@ const view = async (req, res) => {
                     assignUserName: {
                         $cond: {
                             if: '$assignedToData',
-                            then: { $concat: ['$assignedToData.firstName', ' ', '$assignedToData.lastName'] },
+                            then: require('../../services/personNames').mongoPersonName('$assignedToData', 'user'),
                             else: { $concat: [''] }
                         }
                     },
                     oppotunityName: '$oppotunityData.opportunityName',
-                    createdByName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
-                    modifiedUserName: { $concat: ['$modifiedByUser.firstName', ' ', '$modifiedByUser.lastName'] },
-                    contactName: { $concat: ['$contactData.firstName', ' ', '$contactData.lastName'] },
-                    accountName: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] }
+                    createdByName: require('../../services/personNames').mongoPersonName('$users', 'user'),
+                    modifiedUserName: require('../../services/personNames').mongoPersonName('$modifiedByUser', 'user'),
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+                    accountName: require('../../services/personNames').mongoPersonName('$accountData')
                 }
             },
             { $project: { users: 0, contactData: 0, accountData: 0, modifiedByUser: 0, oppotunityData: 0, assignedToData: 0 } },
@@ -238,8 +238,8 @@ const view = async (req, res) => {
             { $unwind: { path: "$accountData", preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    contactName: { $concat: ['$contactData.firstName', ' ', '$contactData.lastName'] },
-                    accountName: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] }
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+                    accountName: require('../../services/personNames').mongoPersonName('$accountData')
                 }
             },
             { $project: { contactData: 0, accountData: 0 } },

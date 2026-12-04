@@ -44,7 +44,7 @@ router.post('/', asyncRoute(async (req, res) => {
   } catch (error) { if (error.code !== 11000) throw error; }
   if (created) await createNotification({
     recipientId, actorId: req.actor._id, type: 'record_shared', module, entityId: recordId,
-    message: String(record.title || record.leadName || record.opportunityName || record.fullName || record.companyName || record.subject || record.agenda || record.fileName || record.folderName || record.invoiceNumber || [record.firstName, record.lastName].filter(Boolean).join(' ') || module),
+    message: String(record.title || require('../services/personNames').opportunityFullName(record) || require('../services/personNames').personFullName(record) || record.companyName || record.subject || record.agenda || record.fileName || record.folderName || record.invoiceNumber || module),
     link: module === 'Documents' ? '/documents?' + (record.folderName ? 'folder=' : 'file=') + recordId : notificationLink(module, recordId),
   });
   res.status(created ? 201 : 200).json({ shared: true, created });

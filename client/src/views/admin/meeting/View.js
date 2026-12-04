@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import WorkspaceInformation, { LegacyInformationOnly } from 'components/record/WorkspaceInformation';
 import AddMeeting from './components/Addmeeting';
 import { isAdmin } from 'roles';
@@ -242,7 +243,7 @@ const View = () => {
                                   },
                                 }}
                               >
-                                {item.firstName + " " + item.lastName}
+                                {formLabel(item)}
                               </Text>
                             </Link>
                           );
@@ -261,7 +262,7 @@ const View = () => {
                                     },
                                   }}
                                 >
-                                  {item.leadName}
+                                  {formLabel(item)}
                                 </Text>
                               </Link>
                             );
@@ -271,7 +272,7 @@ const View = () => {
                             data?.attendes?.map((item) => {
                               return (
                                 <Text color="blackAlpha.900">
-                                  {item?.firstName + " " + item?.lastName}
+                                  {formLabel(item)}
                                 </Text>
                               );
                             })
@@ -280,7 +281,7 @@ const View = () => {
                               data?.attendesLead?.map((item) => {
                                 return (
                                   <Text color="blackAlpha.900">
-                                    {item?.leadName}
+                                    {formLabel(item)}
                                   </Text>
                                 );
                               })

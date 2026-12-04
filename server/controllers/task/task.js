@@ -122,9 +122,9 @@ const taskPipeline = (match, req) => [
     { $unwind: { path: '$assignee', preserveNullAndEmptyArrays: true } },
     { $addFields: {
         assignToName: { $cond: [
-            { $ne: ['$contact._id', null] },
-            { $trim: { input: { $concat: [{ $ifNull: ['$contact.firstName', ''] }, ' ', { $ifNull: ['$contact.lastName', ''] }] } } },
-            { $ifNull: ['$lead.leadName', ''] },
+            { $ne: [{ $ifNull: ['$contact._id', null] }, null] },
+            require('../../services/personNames').mongoPersonName('$contact'),
+            require('../../services/personNames').mongoPersonName('$lead', 'lead'),
         ] },
         createByName: { $let: {
             vars: { fullName: { $trim: { input: { $concat: [{ $ifNull: ['$creator.firstName', ''] }, ' ', { $ifNull: ['$creator.lastName', ''] }] } } } },

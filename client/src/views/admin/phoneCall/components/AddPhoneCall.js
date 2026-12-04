@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
 import ManagedFormLayout from 'components/dynamicForm/ManagedFormLayout';
 import {
@@ -295,7 +296,7 @@ const AddPhoneCall = (props) => {
                       <option
                         value={item._id}
                         key={item?._id}
-                      >{`${item?.firstName} ${item?.lastName}`}</option>
+                      >{formLabel(item)}</option>
                     );
                   })}
                 </Select>

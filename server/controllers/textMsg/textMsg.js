@@ -65,9 +65,9 @@ const index = async (req, res) => {
             { $match: { 'contact.deleted': false, 'users.deleted': false } },
             {
                 $addFields: {
-                    senderName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: '$contact.deleted',
-                    createByName: { $concat: ['$contact.title', ' ', '$contact.firstName', ' ', '$contact.lastName'] },
+                    createByName: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
                 }
             },
             { $project: { contact: 0, users: 0 } },
@@ -110,9 +110,9 @@ const view = async (req, res) => {
             { $match: { 'contact.deleted': false } },
             {
                 $addFields: {
-                    senderName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: '$contact.deleted',
-                    createByName: { $concat: ['$contact.title', ' ', '$contact.firstName', ' ', '$contact.lastName'] },
+                    createByName: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
                 }
             },
             { $project: { contact: 0, users: 0 } }

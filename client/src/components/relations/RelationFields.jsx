@@ -12,10 +12,10 @@ import { AsyncRelationSelect, localized } from 'components/dynamicForm/DynamicFo
 import RecordValue from './RecordValue';
 
 export const labelOf = (item, type) => {
-  if (type === "contact") return formLabel(item.fullName) || formLabel(item) || item.email;
-  if (type === "lead") return formLabel(item.leadName) || item.leadEmail;
+  if (type === "contact") return formLabel(item) || item.email;
+  if (type === "lead") return formLabel(item) || item.leadEmail;
   if (type === "property") return formLabel(item.title) || formLabel(item.name) || item.propertyAddress;
-  return formLabel(item.companyName) || formLabel(item.fullName) || formLabel(item.name) || item.email;
+  return formLabel(item) || item.email;
 };
 
 const RelationSelect = ({ label, name, value, items, type, setFieldValue, error, required, order }) => {

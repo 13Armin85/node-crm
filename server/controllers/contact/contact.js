@@ -84,9 +84,9 @@ const view = async (req, res) => {
     try {
         let contact = await Contact.findOne({ _id: req.params.id })
             .populate({ path: 'relatedLeads', select: 'leadName leadLastName leadStatus leadEmail', match: readScope(req, req.actor, 'Leads', { deleted: false }) })
-            .populate({ path: 'relatedOpportunities', select: 'opportunityName salesStage amount', match: readScope(req, req.actor, 'Opportunities', { deleted: false }) })
+            .populate({ path: 'relatedOpportunities', select: 'opportunityName salesStage amount convertedLeads convertedContacts', match: readScope(req, req.actor, 'Opportunities', { deleted: false }) })
             .populate('relatedProperties', 'title name status price')
-            .populate({ path: 'partnerCustomer', select: 'fullName companyName phone email', match: readScope(req, req.actor, 'Partner Customers', { deleted: false }) });
+            .populate({ path: 'partnerCustomer', select: 'fullName firstName lastName customerType companyName phone email', match: readScope(req, req.actor, 'Partner Customers', { deleted: false }) });
         let interestProperty = await Contact.findOne({ _id: req.params.id }).populate("interestProperty")
 
         if (!contact) return res.status(404).json({ message: 'No data found.' })
@@ -113,7 +113,7 @@ const view = async (req, res) => {
             { $unwind: { path: '$createByrefLead', preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    senderName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: {
                         $cond: [
                             { $eq: ['$createByRef.deleted', false] },
@@ -125,8 +125,8 @@ const view = async (req, res) => {
                     createByName: {
                         $cond: {
                             if: '$createByRef',
-                            then: { $concat: ['$createByRef.title', ' ', '$createByRef.firstName', ' ', '$createByRef.lastName'] },
-                            else: { $concat: ['$createByrefLead.leadName'] }
+                            then: require('../../services/personNames').mongoPersonName('$createByRef', 'contact'),
+                            else: require('../../services/personNames').mongoPersonName('$createByrefLead', 'lead')
                         }
                     },
                 }
@@ -163,9 +163,9 @@ const view = async (req, res) => {
             { $match: { 'contact.deleted': false } },
             {
                 $addFields: {
-                    senderName: { $concat: ['$users.firstName', ' ', '$users.lastName'] },
+                    senderName: require('../../services/personNames').mongoPersonName('$users', 'user'),
                     deleted: '$contact.deleted',
-                    createByName: { $concat: ['$contact.title', ' ', '$contact.firstName', ' ', '$contact.lastName'] },
+                    createByName: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
                 }
             },
             {
@@ -238,7 +238,7 @@ const view = async (req, res) => {
                 $addFields: {
                     sender: '$users.username',
                     deleted: '$contact.deleted',
-                    createByName: { $concat: ['$contact.title', ' ', '$contact.firstName', ' ', '$contact.lastName'] },
+                    createByName: require('../../services/personNames').mongoPersonName('$contact', 'contact'),
                 }
             },
             {
@@ -297,8 +297,8 @@ const view = async (req, res) => {
             { $unwind: { path: '$accountData', preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    contactName: { $concat: ['$contactData.title', ' ', '$contactData.firstName', ' ', '$contactData.lastName'] },
-                    accountName: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] },
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+                    accountName: require('../../services/personNames').mongoPersonName('$accountData'),
                 }
             },
             { $project: { contactData: 0, accountData: 0 } },
@@ -326,8 +326,8 @@ const view = async (req, res) => {
             { $unwind: { path: '$accountData', preserveNullAndEmptyArrays: true } },
             {
                 $addFields: {
-                    contactName: { $concat: ['$contactData.title', ' ', '$contactData.firstName', ' ', '$contactData.lastName'] },
-                    accountName: { $ifNull: ['$accountData.companyName', '$accountData.fullName'] },
+                    contactName: require('../../services/personNames').mongoPersonName('$contactData', 'contact'),
+                    accountName: require('../../services/personNames').mongoPersonName('$accountData'),
                 }
             },
             { $project: { contactData: 0, accountData: 0 } },
@@ -351,7 +351,7 @@ const view = async (req, res) => {
                 $group: {
                     _id: '$_id',  // Group by the document _id (folder's _id)
                     folderName: { $first: '$folderName' }, // Get the folderName (assuming it's the same for all files in the folder)
-                    createByName: { $first: { $concat: ['$creatorInfo.firstName', ' ', '$creatorInfo.lastName'] } },
+                    createByName: { $first: require('../../services/personNames').mongoPersonName('$creatorInfo', 'user') },
                     files: { $push: '$file' }, // Push the matching files back into an array
                 }
             },

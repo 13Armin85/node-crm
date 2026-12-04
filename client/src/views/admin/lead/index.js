@@ -45,6 +45,7 @@ import { fetchLeadCustomFiled } from "../../../redux/slices/leadCustomFiledSlice
 import { toast } from "react-toastify";
 import View from "./View";
 import { useFormDefinition } from "utils/managedForm";
+import { leadFullName } from 'utils/personNames';
 
 const Index = () => {
   const title = "Leads";
@@ -261,8 +262,9 @@ const Index = () => {
           ),
         },
         {
-          Header: tr("Lead Name"),
-          accessor: "leadName",
+          Header: tr("Full Name"),
+          id: 'leadName',
+          accessor: leadFullName,
           cell: ({ row, value }) => (
             <Text
               onClick={() => navigate(`/leadView/${row.original._id}`)}

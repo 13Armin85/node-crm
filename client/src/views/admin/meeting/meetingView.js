@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { LocalizedText } from 'i18n/runtime';
 import { CloseIcon, DeleteIcon, EditIcon, ViewIcon } from "@chakra-ui/icons";
 import {
@@ -162,7 +163,7 @@ const MeetingView = (props) => {
                                 },
                               }}
                             >
-                              {item?.firstName + " " + item?.lastName}
+                              {formLabel(item)}
                             </Text>
                           </Link>
                         );
@@ -181,7 +182,7 @@ const MeetingView = (props) => {
                                   },
                                 }}
                               >
-                                {item?.leadName}
+                                {formLabel(item)}
                               </Text>
                             </Link>
                           );
@@ -191,7 +192,7 @@ const MeetingView = (props) => {
                           data?.attendes?.map((item) => {
                             return (
                               <Text color="blackAlpha.900">
-                                {item?.firstName + " " + item?.lastName}
+                                {formLabel(item)}
                               </Text>
                             );
                           })
@@ -200,7 +201,7 @@ const MeetingView = (props) => {
                             data?.attendesLead?.map((item) => {
                               return (
                                 <Text color="blackAlpha.900">
-                                  {item?.leadName}
+                                  {formLabel(item)}
                                 </Text>
                               );
                             })

@@ -1,3 +1,4 @@
+import { formLabel } from 'utils/formValue';
 import { isAdmin } from 'roles';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
 import {
@@ -306,8 +307,8 @@ const PhoneModel = (props) => {
                           return (
                             <option value={item?._id} key={item?._id}>
                               {values?.category === "Contact"
-                                ? `${item?.fullName}`
-                                : item?.leadName}
+                                ? formLabel(item)
+                                : formLabel(item)}
                             </option>
                           );
                         })}
@@ -359,8 +360,8 @@ const PhoneModel = (props) => {
                           return (
                             <option value={item?._id} key={item?._id}>
                               {values?.category === "Contact"
-                                ? `${item?.firstName} ${item?.lastName}`
-                                : item?.leadName}
+                                ? formLabel(item)
+                                : formLabel(item)}
                             </option>
                           );
                         })}
@@ -532,7 +533,7 @@ const PhoneModel = (props) => {
                       <option
                         value={item?._id}
                         key={item?._id}
-                      >{`${item?.firstName} ${item?.lastName}`}</option>
+                      >{formLabel(item)}</option>
                     );
                   })}
                 </Select>

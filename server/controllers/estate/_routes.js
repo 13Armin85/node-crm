@@ -22,7 +22,7 @@ const router = express.Router();
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const modules = {
   Properties: { model: Property, search: ['title', 'district', 'neighborhood', 'propertyType', 'propertyAddress'], sort: ['title', 'price.amount', 'createdDate'], filters: ['propertyAgent', 'category', 'subtype', 'transactionType', 'suitableFor', 'district', 'neighborhood', 'residence', 'bedroom', 'buildingAge', 'occupancyStatus', 'floor', 'area.type', 'sale.status'] },
-  'Partner Customers': { model: PartnerCustomer, search: ['fullName', 'companyName', 'phone', 'email'], sort: ['fullName', 'companyName', 'createdDate'], filters: ['customerType', 'status', 'district'] },
+  'Partner Customers': { model: PartnerCustomer, search: ['fullName', 'firstName', 'lastName', 'companyName', 'phone', 'email'], sort: ['fullName', 'companyName', 'createdDate'], filters: ['customerType', 'status', 'district'] },
   Residences: { model: Residence, search: ['name', 'developer', 'city', 'district', 'neighborhood', 'address'], sort: ['name', 'price.amount', 'createdDate'], filters: ['category', 'transactionType', 'city', 'district', 'neighborhood', 'constructionStatus', 'occupancyStatus', 'sale.status', 'price.currency', 'paymentMethod'] },
   Leads: { model: Lead, search: ['leadName', 'leadLastName', 'leadEmail', 'leadMobile', 'leadPhoneNumber'], sort: ['leadName', 'createdDate'], filters: [] },
 };
@@ -146,7 +146,7 @@ router.get('/:module/options', permission('view'), asyncRoute(async (req, res) =
   const query = { $and: [{ deleted: false }, scope(req, requestedModule), searchCondition(relation.search, req.query.q, numericFields)] };
   if (req.query.id) { if (!objectId(req.query.id)) fail('id'); query._id = req.query.id; }
   const items = await relation.model.find(readScope(req, req.actor, requestedModule, query))
-    .select([...relation.search, 'name'].join(' ')).sort({ _id: 1 }).limit(25).lean();
+    .select([...relation.search, 'name', 'customerType'].join(' ')).sort({ _id: 1 }).limit(25).lean();
   res.json(items.map(item => ({ value: String(item._id), label: optionLabel(item) + (requestedModule === 'Contacts' && item.phoneNumber ? ` · ${item.phoneNumber}` : '') })));
 }));
 router.get('/:module', moduleRequired, permission('view'), asyncRoute(async (req, res) => {

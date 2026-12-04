@@ -288,7 +288,7 @@ const AddPhoneCall = (props) => {
                             <option value={item?._id} key={item?._id}>
                               {values.category === "Contact"
                                 ? formLabel(item, item?._id)
-                                : formLabel(item?.leadName, item?._id)}
+                                : formLabel(item)}
                             </option>
                           );
                         })}
@@ -341,7 +341,7 @@ const AddPhoneCall = (props) => {
                             <option value={item?._id} key={item?._id}>
                               {values.category === "Contact"
                                 ? formLabel(item, item?._id)
-                                : formLabel(item?.leadName, item?._id)}
+                                : formLabel(item)}
                             </option>
                           );
                         })}

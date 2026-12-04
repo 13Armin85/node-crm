@@ -7,6 +7,7 @@ import { FiArrowUpRight, FiBriefcase, FiCalendar, FiCheckCircle, FiColumns, FiGr
 import { tr } from 'i18n/runtime';
 import { memo, useMemo, useState } from 'react';
 import { useLanguage } from 'i18n';
+import { opportunityFullName } from 'utils/personNames';
 
 export const defaultSalesStages = ['Prospecting', 'Qualification', 'Needs Analysis', 'Value Proposition',
   'Identifying Decision Makers', 'Perception Analysis', 'Proposal/Price Quote', 'Negotiation/Review', 'Closed/Won', 'Closed/Lost']
@@ -50,7 +51,7 @@ const OpportunityCard = memo(function OpportunityCard({ record, tone, dragging =
         <FiGrid className="crm-opportunity-card__grip" aria-hidden="true" />
       </Flex>
       <Button className="crm-opportunity-card__title" variant="unstyled" onClick={() => onView(record._id)}>
-        <span>{record.opportunityName || tr('Untitled')}</span><FiArrowUpRight aria-hidden="true" />
+        <span>{opportunityFullName(record) || tr('Untitled')}</span><FiArrowUpRight aria-hidden="true" />
       </Button>
       {(record.contactName || record.accountName2) && <Box className="crm-opportunity-card__details">
         {record.contactName && <Text><FiUser aria-hidden="true" /><Link as={RouterLink} to={'/contactView/'+record.contact} onClick={event=>event.stopPropagation()}>{record.contactName}</Link></Text>}

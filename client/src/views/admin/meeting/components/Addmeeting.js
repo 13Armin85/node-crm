@@ -1,4 +1,5 @@
 import { isAdmin } from 'roles';
+import { formLabel, formValue } from 'utils/formValue';
 import { LocalizedText, tr, withLocalization } from 'i18n/runtime';
 import ManagedFormLayout from 'components/dynamicForm/ManagedFormLayout';
 import {
@@ -91,7 +92,7 @@ const AddMeeting = (props) => {
   } = formik;
 
   const findLeadName = leaddata?.find(
-    (item) => item?.leadName === leadName?.leadName
+    (item) => formValue(item) === formValue(leadName)
   );
 
   const AddData = async () => {
@@ -178,7 +179,7 @@ const AddMeeting = (props) => {
           ...item,
           value: item?._id,
           label:
-            values?.related === "Contact" ? item?.fullName : item?.leadName,
+            formLabel(item),
         }))
       : [];
     setCountriesWithEmailAsLabel(mappedCountries);

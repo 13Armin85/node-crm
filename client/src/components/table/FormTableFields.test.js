@@ -10,6 +10,15 @@ import { getApi } from 'services/api';
 jest.mock('services/api',()=>({getApi:jest.fn()}));
 const field=(name,extra={})=>({name,type:'text',label:{en:name},kind:'SYSTEM_FIELD',...extra});
 
+test('the lead table has a full-name column without changing separate input fields or custom fields', () => {
+  const record = { leadName: 'Ali', leadLastName: 'Karimi', customFields: { leadName: 'Custom text' } };
+  const fields = [field('leadName'), field('leadLastName'), field('leadName', { kind: 'CUSTOM_FIELD' })];
+  const columns = mergeFormColumns([{ accessor: 'leadName', Header: 'Lead Name' }], { fields }, 'Leads', 'fa');
+  expect(columns[0].Header).toBe('نام کامل'); expect(columns[0].accessor(record)).toBe('Ali Karimi');
+  expect(record.leadName).toBe('Ali'); expect(record.leadLastName).toBe('Karimi');
+  expect(columns.find(column => column.id === 'customFields.leadName').accessor(record)).toBe('Custom text');
+});
+
 test('lead communication actions retain the legacy phone-number fallback', () => {
   const definition = { fields: [field('leadMobile', { type: 'phone' })] };
   const column = mergeFormColumns([{ id: 'leadMobile', accessor: row => row.leadMobile || row.leadPhoneNumber }], definition, 'Leads', 'en')[0];

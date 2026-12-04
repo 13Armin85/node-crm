@@ -74,13 +74,13 @@ async function hydrateDocumentRelations(req, files) {
   };
   const names = new Map();
   await Promise.all(Object.entries(registry).map(async ([type, [Model, moduleName]]) => {
-    const ids = [...new Set(files.flatMap(relations).filter(record => record.entityType === type && !record.label).map(record => String(record.entityId)))];
+    const ids = [...new Set(files.flatMap(relations).filter(record => record.entityType === type).map(record => String(record.entityId)))];
     if (!ids.length) return;
     const records = await Model.find(readScope(req, req.actor, moduleName, { _id: { $in: ids }, deleted: false }))
-      .select('title name companyName fullName firstName lastName email leadName leadEmail opportunityName propertyAddress').lean();
+      .select('title name customerType companyName fullName firstName lastName email leadName leadLastName leadEmail opportunityName propertyAddress convertedLeads convertedContacts').lean();
     for (const record of records) names.set(type + ':' + record._id, optionLabel(record));
   }));
   return files.map(file => ({ ...file, relatedRecords: relations(file).map(record => ({ ...record,
-    label: record.label || names.get(record.entityType + ':' + record.entityId) || '' })) }));
+    label: names.get(record.entityType + ':' + record.entityId) || record.label || '' })) }));
 }
 module.exports = { relatedOptions, documentRelations, hydrateDocumentRelations };

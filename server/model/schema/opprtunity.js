@@ -54,6 +54,7 @@ const Opportunity = new mongoose.Schema({
 })
 
 Opportunity.index({ contact: 1, deleted: 1 });
+Opportunity.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Opportunities' });
 Opportunity.plugin(require('../../services/customerHistory').sharedRequestType, { moduleName: 'Opportunities' });
 Opportunity.index({ sourceContact: 1 }, { unique: true, partialFilterExpression: { sourceContact: { $type: 'objectId' } } });
 Opportunity.index({ lead: 1, deleted: 1 });

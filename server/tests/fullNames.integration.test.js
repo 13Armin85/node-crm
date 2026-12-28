@@ -86,7 +86,8 @@ test('complete names survive relationships, historical transfers and every lead 
       relatedRecords: [{ entityType: 'Lead', entityId: lead._id, label: 'Ali' },
         { entityType: 'Contact', entityId: contact._id, label: 'Sara' }],
     }]);
-    assert.deepEqual(linkedFiles[0].relatedRecords.map(record => record.label), ['Ali Karimi', 'Sara Demir']);
+    assert.deepEqual(linkedFiles[0].relatedRecords.slice(0, 2).map(record => record.label), ['Ali Karimi', 'Sara Demir']);
+    assert(linkedFiles[0].relatedRecords.some(record => record.entityType === 'Opportunity' && String(record.entityId) === String(opportunity._id)));
     const { Property } = require('../model/schema/property');
     const property = await Property.create({ title: 'Property', createBy: actor._id, sale: { status: 'SOLD', buyerType: 'PARTNER_CUSTOMER', partnerCustomer: partnerId } });
     const listing = await api('GET', '/estate/Properties');

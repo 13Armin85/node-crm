@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 
 // Define the schema for individual files
 const fileSchema = new mongoose.Schema({
+    sourceFileId: mongoose.Schema.Types.ObjectId,
+    attachmentRecords: [{ _id: false, entityType: String, entityId: mongoose.Schema.Types.ObjectId }],
     contentHash: String,
     customFields: { type: mongoose.Schema.Types.Mixed, default: {} },
     fileName: {
@@ -20,11 +22,11 @@ const fileSchema = new mongoose.Schema({
     linkOpportunity: { type: mongoose.Schema.Types.ObjectId, ref: 'Opportunities' },
     linkPartnerCustomer: { type: mongoose.Schema.Types.ObjectId, ref: 'PartnerCustomers' },
     relatedRecords: [{ _id: false, entityType: String, entityId: mongoose.Schema.Types.ObjectId, label: String }],
-    entityType: { type: String, enum: ['Contact', 'Lead', 'Property', 'Opportunity', 'PartnerCustomer', null], default: null },
+    entityType: { type: String, enum: ['Contact', 'Lead', 'Property', 'Residence', 'Opportunity', 'PartnerCustomer', 'Task', 'Meeting', 'Call', 'Email', 'Invoice', 'Quote', null], default: null },
     entityId: { type: mongoose.Schema.Types.ObjectId, default: null },
     category: {
         type: String,
-        enum: ['GENERAL', 'PROPERTIES', 'LEADS', 'OPPORTUNITIES', 'PARTNER_CUSTOMERS', 'CONTACTS', 'INVOICES', 'QUOTES', 'TASKS', 'MEETINGS', 'CALLS', 'EMAILS', null],
+        enum: ['GENERAL', 'PROPERTIES', 'RESIDENCES', 'LEADS', 'OPPORTUNITIES', 'PARTNER_CUSTOMERS', 'CONTACTS', 'INVOICES', 'QUOTES', 'TASKS', 'MEETINGS', 'CALLS', 'EMAILS', null],
         default: null,
     },
     path: {
@@ -69,6 +71,8 @@ const documentSchema = new mongoose.Schema({
 documentSchema.index({ createBy: 1, parentFolder: 1, folderName: 1, deleted: 1 });
 documentSchema.index({ createBy: 1, isRoot: 1, deleted: 1 });
 documentSchema.index({ parentFolder: 1, deleted: 1, isRoot: 1 });
+documentSchema.index({ 'file.sourceFileId': 1, deleted: 1 });
+documentSchema.index({ 'file.attachmentRecords.entityId': 1, deleted: 1 });
 
 // Create the model for the main document
 

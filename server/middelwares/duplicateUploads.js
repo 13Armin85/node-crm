@@ -49,7 +49,7 @@ module.exports = (kind, uploadRoot) => async (req, res, next) => {
       if (seen.has(file.contentHash)) return res.status(409).json({ code: 'duplicate', field: 'files' });
       seen.add(file.contentHash);
       const candidates = kind === 'estate'
-        ? await Model.find({ createBy: owner, size: file.size }).lean()
+        ? await Model.find({ createBy: owner, size: file.size, deleted: { $ne: true } }).lean()
         : (await Model.find({ createBy: owner, deleted: false, file: { $elemMatch: { size: file.size, deleted: { $ne: true } } } }).lean()).flatMap(folder => folder.file.filter(item => !item.deleted && item.size === file.size));
       for (const candidate of candidates) {
         let hash = candidate.contentHash;

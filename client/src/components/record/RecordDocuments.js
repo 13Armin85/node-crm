@@ -10,13 +10,14 @@ import { HasAccess } from '../../redux/accessUtils';
 import DocumentCard from 'views/admin/document/DocumentCard';
 import { useFormDefinition } from 'utils/managedForm';
 import AddDocumentModal from 'utils/addDocumentModal';
+import { documentEntities } from 'services/documentEntities';
 
 export default function RecordDocuments({ moduleName, recordId }) {
   const { t } = useLanguage();
   const [permissions] = HasAccess(['Documents']);
   const { definition } = useFormDefinition('Documents');
   const [folders, setFolders] = useState([]), [busy, setBusy] = useState(true), [error, setError] = useState(false), [adding, setAdding] = useState(false);
-  const entityType = { Leads: 'Lead', Contacts: 'Contact', Opportunities: 'Opportunity' }[moduleName];
+  const entityType = documentEntities[moduleName];
   const actor = getStoredUser();
   const canDelete = folder => permissions?.delete && (isAdmin(actor) || String(folder.createBy?._id || folder.createBy) === String(actor?._id));
   const load = useCallback(async () => {

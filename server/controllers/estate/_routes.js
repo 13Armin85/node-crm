@@ -26,7 +26,7 @@ const modules = {
   Residences: { model: Residence, search: ['name', 'developer', 'city', 'district', 'neighborhood', 'address'], sort: ['name', 'price.amount', 'createdDate'], filters: ['category', 'transactionType', 'city', 'district', 'neighborhood', 'constructionStatus', 'occupancyStatus', 'sale.status', 'price.currency', 'paymentMethod'] },
   Leads: { model: Lead, search: ['leadName', 'leadLastName', 'leadEmail', 'leadMobile', 'leadPhoneNumber'], sort: ['leadName', 'createdDate'], filters: [] },
 };
-const fileSchema = new mongoose.Schema({ contentHash: String, name: String, storageName: String, mimeType: String, size: Number, uploadedAt: Date, createBy: mongoose.Schema.Types.ObjectId });
+const fileSchema = new mongoose.Schema({ contentHash: String, name: String, storageName: String, mimeType: String, size: Number, uploadedAt: Date, createBy: mongoose.Schema.Types.ObjectId, deleted: { type: Boolean, default: false } });
 fileSchema.index({ createBy: 1, contentHash: 1 }, { unique: true, partialFilterExpression: { contentHash: { $type: 'string' } } });
 const File = mongoose.model('EstateFile', fileSchema);
 const uploadRoot = path.resolve(__dirname, '../../uploads/estate');
@@ -79,7 +79,7 @@ router.post('/files', (req, res, next) => {
 }));
 router.get('/files/:id', asyncRoute(async (req, res) => {
   if (!objectId(req.params.id)) fail('id');
-  const file = await File.findOne({ _id: req.params.id, ...scope(req, 'Documents') });
+  const file = await File.findOne({ _id: req.params.id, deleted: { $ne: true }, ...scope(req, 'Documents') });
   if (!file) return res.status(404).json({ code: 'notFound' });
   res.set('X-Content-Type-Options', 'nosniff');
   const safePath = withinRoot(uploadRoot, path.join(uploadRoot, file.storageName));
@@ -89,11 +89,11 @@ router.get('/files/:id', asyncRoute(async (req, res) => {
 }));
 router.get('/dashboard/sales-summary', asyncRoute(async (req, res) => {
   if (!can(req.actor, 'Dashboard', 'view')) return res.status(403).json({ code: 'forbidden' });
-  res.json(await require('../../services/commissionSummary').commissionSummary(req));
+  res.json(await require('../../services/liveDashboardReports').loadDashboardReport('salesSummary')(req));
 }));
 router.get('/dashboard/finance', asyncRoute(async (req, res) => {
   if (!can(req.actor, 'Dashboard', 'view')) return res.status(403).json({ code: 'forbidden' });
-  res.json(await require('../../services/dashboardFinance').dashboardFinance(req));
+  res.json(await require('../../services/liveDashboardReports').loadDashboardReport('finance')(req));
 }));
 router.get('/dashboard/exchange-rate', asyncRoute(async (req, res) => {
   try {
@@ -251,7 +251,7 @@ async function payload(req, previous = {}) {
       for (const item of req.body.files) {
         const id = item.id || item._id;
         if (!objectId(id)) fail('files');
-        const file = await File.findOne({ _id: id, ...scope(req, req.params.module) }).lean();
+        const file = await File.findOne({ _id: id, deleted: { $ne: true }, ...scope(req, req.params.module) }).lean();
         if (!file) fail('files', 'relationNotFound');
         values.files.push({ _id: file._id, name: file.name, mimeType: file.mimeType, size: file.size, uploadedAt: file.uploadedAt, storageName: file.storageName, url: `api/estate/files/${file._id}` });
       }
@@ -260,7 +260,7 @@ async function payload(req, previous = {}) {
   if (req.params.module === 'Partner Customers' && values.customerType !== 'COMPANY') { values.companyName = ''; values.contactPerson = ''; values.taxNumber = ''; }
   for (const field of definition.fields.filter(f => f.type === 'file')) {
     const value = require('../../services/estateValidation').get(values, field.kind === 'CUSTOM_FIELD' ? `customFields.${field.name}` : field.name);
-    for (const item of value || []) if (!await File.exists({ _id: item.id || item._id, ...scope(req, req.params.module) })) fail(field.name, 'relationNotFound');
+    for (const item of value || []) if (!await File.exists({ _id: item.id || item._id, deleted: { $ne: true }, ...scope(req, req.params.module) })) fail(field.name, 'relationNotFound');
   }
   return values;
 }

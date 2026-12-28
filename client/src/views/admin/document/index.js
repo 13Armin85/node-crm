@@ -63,12 +63,15 @@ const entityEndpoint = (type) => ({
   Lead: "api/lead",
   Opportunity: "api/opportunity",
   PartnerCustomer: "api/estate/Partner%20Customers?limit=100",
+  Residence: "api/estate/Residences?limit=100",
   Contact: "api/contact",
+  Task: 'api/task', Meeting: 'api/meeting', Call: 'api/phoneCall',
+  Email: 'api/email', Invoice: 'api/invoices', Quote: 'api/quotes',
 }[type]);
 
 const optionLabel = (item, type) => {
   if (type === "Property") return item.title || item.name || item.propertyAddress;
-  return formLabel(item) || item.email || item.leadEmail;
+  return formLabel(item) || item.agenda || item.subject || item.invoiceNumber || item.quoteNumber || item.recipient || item.email || item.leadEmail;
 };
 
 const DocumentPage = () => {

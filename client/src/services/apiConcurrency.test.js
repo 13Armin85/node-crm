@@ -2,6 +2,7 @@ import axios from 'axios';
 import { getApi, putApi } from './api';
 import { saveAuthSession } from './authSession';
 import { setDataUser } from './adminDataScope';
+import { DASHBOARD_CHANGED_EVENT, DASHBOARD_STORAGE_KEY } from './dashboardEvents';
 
 jest.mock('axios', () => ({ get: jest.fn(), put: jest.fn() }));
 const user = { _id: '000000000000000000000001', role: 'admin' };
@@ -47,4 +48,16 @@ test('failed reads are removed immediately, allowing the next attempt to succeed
   expect(await getApi('api/task')).toBeInstanceOf(Error);
   expect((await getApi('api/task')).status).toBe(200);
   expect(axios.get).toHaveBeenCalledTimes(2);
+});
+
+test('only successful writes notify live dashboards in this tab and other tabs', async () => {
+  const changed = jest.fn(); window.addEventListener(DASHBOARD_CHANGED_EVENT, changed);
+  try {
+    axios.put.mockImplementation(async (url, data, config) => ({ status: 500, data: {}, config: { ...config, method: 'put', url } }));
+    await putApi('api/opportunity/edit/deal', {});
+    expect(changed).not.toHaveBeenCalled(); expect(localStorage.getItem(DASHBOARD_STORAGE_KEY)).toBeNull();
+    axios.put.mockImplementation(async (url, data, config) => ({ status: 200, data: {}, config: { ...config, method: 'put', url } }));
+    await putApi('api/opportunity/edit/deal', {});
+    expect(changed).toHaveBeenCalledTimes(1); expect(localStorage.getItem(DASHBOARD_STORAGE_KEY)).toBeTruthy();
+  } finally { window.removeEventListener(DASHBOARD_CHANGED_EVENT, changed); }
 });

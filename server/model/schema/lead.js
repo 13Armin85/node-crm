@@ -90,6 +90,7 @@ const initializeLeadSchema = async () => {
     });
 };
 
+leadSchema.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Leads' });
 leadSchema.plugin(require('../../services/duplicateRecords').duplicateRecords, { moduleName: 'Leads' });
 leadSchema.plugin(require('../../services/leadWorkflow').leadWorkflow);
 leadSchema.plugin(require('../../services/customerHistory').sharedRequestType, { moduleName: 'Leads' });

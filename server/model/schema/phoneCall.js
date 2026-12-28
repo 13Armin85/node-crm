@@ -45,4 +45,5 @@ const phoneCall = new mongoose.Schema({
 
 phoneCall.index({ timestamp: 1, sender: 1 });
 phoneCall.index({ sender: 1, timestamp: 1 });
+phoneCall.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Calls' });
 module.exports = mongoose.model("Calls", phoneCall, "Calls");

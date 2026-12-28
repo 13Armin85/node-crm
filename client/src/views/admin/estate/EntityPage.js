@@ -1,3 +1,4 @@
+import RecordDocuments from 'components/record/RecordDocuments';
 import { tableFields, TableFieldValue, tableFieldValue, prepareTableExport } from 'components/table/FormTableFields';
 import RecordPagination from "components/pagination/RecordPagination";
 import BedroomSelect from 'components/BedroomSelect';
@@ -338,7 +339,7 @@ export function EntityPage({ moduleName }) {
         <ModalContent className={`crm-entity-modal${readOnly ? "" : " crm-record-form"}`} dir={moduleName === 'Properties' && language === 'fa' ? 'rtl' : direction}>
           <ModalHeader>{!readOnly && moduleName === 'Properties' && <Box className="crm-property-editor__icon" aria-hidden="true"><FiHome size={20} /></Box>}{t(readOnly ? "Details" : record?._id ? "Edit" : "Add")} · {t(moduleName)}</ModalHeader>
           <ModalCloseButton aria-label={t("Close")} />
-          <ModalBody><FormFeedback formik={readOnly ? null : formik} />{error && <Alert status="error"><AlertIcon />{t(`estate.${error}`)}</Alert>}{readOnly && ["Properties", "Residences"].includes(moduleName) && <Box mb={4}><PropertyStatusBadge property={record} /></Box>}{readOnly ? <RecordEditingContext.Provider value={detailEditing}><RecordFields definition={definition} record={record} /></RecordEditingContext.Provider> : form}
+          <ModalBody><FormFeedback formik={readOnly ? null : formik} />{error && <Alert status="error"><AlertIcon />{t(`estate.${error}`)}</Alert>}{readOnly && ["Properties", "Residences"].includes(moduleName) && <Box mb={4}><PropertyStatusBadge property={record} /></Box>}{readOnly ? <RecordEditingContext.Provider value={detailEditing}><RecordFields definition={definition} record={record} /><RecordDocuments moduleName={moduleName} recordId={record._id} /></RecordEditingContext.Provider> : form}
             {readOnly && record?.createBy && <Text mt={4}>{t("estate.createdBy")}: <RecordValue name="createBy" value={record.createBy} /></Text>}
           </ModalBody>
           <ModalFooter><Stack direction="row">{readOnly && permissions?.update && <Button variant="brand" leftIcon={<FiEdit3 />} onClick={() => setReadOnly(false)}>{t('details.edit')}</Button>}{!readOnly && <Button variant="brand" isLoading={formik.isSubmitting} isDisabled={!definition} onClick={formik.handleSubmit}>{t("Save")}</Button>}<Button onClick={() => setRecord(null)}>{t("Close")}</Button></Stack></ModalFooter>

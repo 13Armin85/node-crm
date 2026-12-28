@@ -23,6 +23,7 @@ import { useFormDefinition } from 'utils/managedForm';
 import { postApi } from "services/api";
 import { documentSchema } from "schema";
 import Upload from "../views/admin/document/component/Upload";
+import { documentEntities } from 'services/documentEntities';
 
 const AddDocumentModal = ({
   setAddDocument,
@@ -47,7 +48,7 @@ const AddDocumentModal = ({
     filename: "",
     linkLead: from === "lead" && linkId,
     linkContact: from === "contact" && linkId,
-    entityType: { lead: 'Lead', contact: 'Contact', opportunity: 'Opportunity' }[from],
+    entityType: Object.values(documentEntities).find(type => type.toLowerCase() === from),
     entityId: linkId,
     createBy: user?._id,
   };

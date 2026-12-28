@@ -15,6 +15,7 @@ async function main() {
     await mongoose.connect(process.env.DB_URL || 'mongodb://127.0.0.1:27017', { dbName: process.env.DB || 'Prolink', autoIndex: false, autoCreate: false });
     const actor = await mongoose.connection.collection('User').findOne({ role: { $in: ['developer', 'admin'] }, deleted: false }, { projection: { _id: 1, role: 1, authVersion: 1 } });
     assert(actor, 'An active administrator is required');
+    const expected = await require('../server/services/dashboardFinance').dashboardFinance({ actor, query: {} });
     verificationSessionId = crypto.randomBytes(32).toString('hex');
     await mongoose.connection.collection('Session').insertOne({ _id: verificationSessionId, userId: actor._id, rememberMe: false, createdAt: new Date(), expiresAt: new Date(Date.now() + 5 * 60 * 1000), revokedAt: null, userAgent: 'CRM dashboard release verifier' });
     const token = require('../server/node_modules/jsonwebtoken').sign({ userId: actor._id, sv: actor.authVersion || 0, sid: verificationSessionId }, require('../server/config/auth').jwtSecret, { expiresIn: '5m' });
@@ -34,16 +35,19 @@ async function main() {
       await page.evaluate(({ language, mode }) => { localStorage.setItem('crm-language', language); localStorage.setItem('chakra-ui-color-mode', mode); }, { language, mode });
       await page.setViewport({ width, height: 950 });
       await page.goto(origin + '/default', { waitUntil: 'networkidle2' });
-      await page.waitForSelector('[data-finance-bucket="soldProperties"] .crm-currency__usd', { timeout: 30000 });
-      const result = await page.evaluate(async () => {
+      await page.waitForSelector('[data-finance-bucket="soldProperties"] [data-total-currency]', { timeout: 30000 });
+      const result = await page.evaluate(async expected => {
         const headers = { Authorization: localStorage.getItem('token') };
         const [finance, rate] = await Promise.all(['/api/estate/dashboard/finance', '/api/estate/dashboard/exchange-rate'].map(async url => {
           const response = await fetch(url, { headers }); if (!response.ok) throw new Error('Published API failed: ' + response.status); return response.json();
         }));
         const language = localStorage.getItem('crm-language');
         const locale = { fa: 'fa-IR', tr: 'tr-TR', en: 'en-US' }[language];
-        const money = (value, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+        const money = value => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
         const keys = ['soldProperties', 'successfulIncome', 'lostIncome'];
+        const releaseMatches = keys.every(key => finance[key].count === expected[key].count
+          && finance[key].values.length === expected[key].values.length
+          && expected[key].values.every(value => finance[key].values.some(item => item.currency === value.currency && item.amount === value.amount)));
         const totalsCorrect = keys.every(key => {
           let lira = 0, dollar = 0;
           for (const value of finance[key].values) {
@@ -51,17 +55,18 @@ async function main() {
             lira += converted; dollar += value.currency === 'USD' ? value.amount : converted / rate.tryPerUsd;
           }
           const root = document.querySelector('[data-finance-bucket="' + key + '"]');
-          return root.querySelector('.crm-currency__primary')?.textContent === money(lira, 'TRY') && root.querySelector('.crm-currency__usd')?.textContent.includes(money(dollar, 'USD'));
+          return root.querySelector('[data-total-currency="TRY"] > span')?.textContent === money(lira)
+            && root.querySelector('[data-equivalent-currency="USD"]')?.textContent.includes(money(dollar));
         });
-        return { cards: document.querySelectorAll('[data-finance-bucket]').length, totalsCorrect, overflow: document.documentElement.scrollWidth > innerWidth + 2,
+        return { cards: document.querySelectorAll('[data-finance-bucket]').length, releaseMatches, totalsCorrect, overflow: document.documentElement.scrollWidth > innerWidth + 2,
           hero: Boolean(document.querySelector('.crm-dashboard-hero')), counters: document.querySelectorAll('.crm-dashboard-stats .crm-stat-card').length,
           charts: document.querySelectorAll('.crm-dashboard-charts .crm-dashboard-panel').length, statistics: document.querySelectorAll('.crm-dashboard-statistic').length,
           leadStatistics: Boolean(document.querySelector('.crm-lead-chart .crm-radial-chart')), taskStatuses: document.querySelectorAll('.crm-dashboard-task-status').length,
           teamRanking: Boolean(document.querySelector('.crm-team-sales-table')),
           untranslated: document.querySelector('.crm-sales-performance').textContent.includes('finance.'), rateAvailable: rate.tryPerUsd > 0 && rate.tryPerEur > 0 };
-      });
-      assert.equal(result.cards, 3); assert(result.totalsCorrect); assert(result.rateAvailable); assert(!result.overflow); assert(!result.untranslated);
-      assert(result.hero); assert.equal(result.counters, 4); assert.equal(result.charts, 2); assert(result.statistics > 0);
+      }, expected);
+      assert.equal(result.cards, 3); assert(result.releaseMatches, 'Running dashboard is outdated; restart NodeCRMBackend'); assert(result.totalsCorrect); assert(result.rateAvailable); assert(!result.overflow); assert(!result.untranslated);
+      assert(result.hero); assert.equal(result.counters, 4); assert.equal(result.charts, 1); assert(result.statistics > 0);
       assert(result.leadStatistics); assert.equal(result.taskStatuses, 5); assert(result.teamRanking);
       await page.screenshot({ path: path.join(artifacts, language + '-' + width + '.png'), fullPage: true });
       checked.push({ language, width, mode, ...result });

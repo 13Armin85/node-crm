@@ -86,9 +86,17 @@ node scripts/check-published-dashboard.cjs
 
 The publisher validates the staged assets, restarts `NodeCRMBackend`, verifies the new API routes before publishing the client, retains existing hashed assets for open tabs, and verifies the public HTTPS response and every release asset. The browser check reads the deployed dashboard in English, Persian and Turkish at desktop and mobile widths with the live exchange rate. Both verification scripts use an existing administrator for read-only checks without changing CRM records or printing credentials.
 
+For backend-only updates, run `./scripts/restart-crm-backend.ps1` in an administrator PowerShell. It restarts only `NodeCRMBackend` and compares the financial API served directly and through IIS against the current source, preventing an old process from silently reporting zero sales. Run `node scripts/check-dashboard-sales.cjs` to perform the same verification without restarting the service.
+
+The financial dashboard refreshes its authorized API data every thirty minutes while visible and online, immediately after successful CRM writes, across browser tabs, and on returning to the page. Background refreshes retain the last successful figures with a warning if the connection fails. Currency displays share a rate refresh every five minutes.
+
+Once this release has been activated, the financial routes detect source changes to `server/services/dashboardFinance.js` and `server/services/commissionSummary.js` and load those reports without restarting the backend. Invalid or incomplete edits retain the last working pair and log a warning. Only these two report modules reload; changes to routes, models, permissions or other application code follow the normal release process. An older process still needs a one-time administrator restart to install this loader; frontend polling cannot replace code already loaded by that process. Verify report-only updates with `node scripts/check-dashboard-sales.cjs`.
+
 The last verified TCMB exchange rate is retained in `server/.cache/exchange-rate.json` across service restarts. Keep this cache with the deployment; during an upstream outage the API serves that verified rate with its source date and `stale: true` while retrying in the background.
 
 ## Estate data migration
+
+Documents use one file across linked opportunities, leads, contacts, properties, activities and billing records. Existing form attachments can be registered in the document center without copying their bytes. Run `npm run migrate:documents` from `server` once when upgrading; the command is idempotent. Subsequent attachment uploads and changes synchronize automatically.
 
 The estate migration is additive and idempotent. It copies legacy Accounts into Partner Customers, maps recognizable legacy property values, creates form definitions, and updates role permissions. It never drops the legacy Accounts or Payments collections.
 

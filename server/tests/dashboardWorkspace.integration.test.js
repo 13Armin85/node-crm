@@ -45,7 +45,7 @@ test('dashboard values, form filters, lead notes and opportunity activities/docu
   const finance = await api('GET', '/estate/dashboard/finance');
   assert.equal(finance.status, 200, JSON.stringify(finance));
   assert.deepEqual(finance.data, {
-    soldProperties: { count: 1, values: [{ currency: 'USD', amount: 1000 }] },
+    soldProperties: { count: 2, values: [{ currency: 'USD', amount: 1001000 }] },
     successfulIncome: { count: 1, values: [{ currency: 'USD', amount: 25 }] },
     lostIncome: { count: 1, values: [{ currency: 'TRY', amount: 9 }] },
   });
@@ -103,4 +103,29 @@ test('dashboard values, form filters, lead notes and opportunity activities/docu
     const global = await api('GET', '/document/?category=' + (entityType === 'Lead' ? 'LEADS' : 'OPPORTUNITIES'));
     assert.equal(global.data.flatMap(folder => folder.files).length, 1);
   }
+  await t.test('sales include won opportunities and original currency buckets without counting their property twice', async () => {
+    const linked = await Property.create({ title: 'Linked sold property', price: { amount: 9999, currency: 'TRY' }, sale: { status: 'SOLD' }, createBy: admin._id });
+    await Opportunity.create({ opportunityName: 'Linked sale', properties: [linked._id], salesStage: 'Closed/Won', amount: '500', commission: 10, currency: 'TRY', createBy: admin._id });
+    await Opportunity.create({ opportunityName: 'Lead sale', lead: lead._id, salesStage: 'Closed/Won', opportunityAmount: '300', commission: 15, currency: 'TRY', createBy: admin._id });
+    await Opportunity.create({ opportunityName: 'Dollar sale', salesStage: 'Closed/Won', amount: '200', commission: 5, currency: '$', createBy: admin._id });
+    const totals = (await api('GET', '/estate/dashboard/finance')).data;
+    assert.deepEqual(totals.soldProperties, { count: 5, values: [{ currency: 'TRY', amount: 800 }, { currency: 'USD', amount: 1001200 }] });
+    const limited = await User.create({ username: 'limited-finance@example.test', password: 'unused', role: 'user', moduleVisibility: { Properties: false, Opportunities: false } });
+    const scoped = (await api('GET', '/estate/dashboard/finance', undefined, limited)).data;
+    assert.deepEqual(scoped.soldProperties, { count: 0, values: [] });
+    assert.deepEqual(scoped.successfulIncome, { count: 0, values: [] });
+    await Property.collection.insertOne({ title: 'Historical sale format', status: 'Sold', price: { currency: 'usd' }, listingPrice: '1,234.50', createBy: admin._id, deleted: false });
+    const legacy = (await api('GET', '/estate/dashboard/finance')).data;
+    assert.deepEqual(legacy.soldProperties, { count: 6, values: [{ currency: 'TRY', amount: 800 }, { currency: 'USD', amount: 1002434.5 }] });
+  });
+  await t.test('the running dashboard reads changed transactions without restarting or caching old totals', async () => {
+    const before = (await api('GET', '/estate/dashboard/finance')).data;
+    await Opportunity.updateOne({ _id: opportunity._id }, { $set: { amount: '1000100', commission: 26 } });
+    const after = await api('GET', '/estate/dashboard/finance');
+    assert.equal(after.status, 200);
+    const usd = bucket => bucket.values.find(value => value.currency === 'USD').amount;
+    assert.equal(usd(after.data.soldProperties), usd(before.soldProperties) + 100);
+    assert.equal(usd(after.data.successfulIncome), usd(before.successfulIncome) + 1);
+    assert.equal(after.data.soldProperties.count, before.soldProperties.count);
+  });
 });

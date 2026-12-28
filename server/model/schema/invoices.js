@@ -101,5 +101,6 @@ Invoices.pre('findOneAndUpdate', async function () {
     update.$set = require('../../services/invoiceAmounts').normalizeInvoiceAmounts(update.$set, previous);
     this.setUpdate(update);
 });
+Invoices.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Invoices' });
 module.exports = mongoose.model('Invoices', Invoices, 'Invoices');
 

@@ -6,6 +6,7 @@ import { clearAuthSession, getStoredToken, getStoredUser, saveAuthSession } from
 import { dataScopeHeaders } from "./adminDataScope";
 import { readVisibilityPath } from "./readVisibility";
 import { NOTIFICATIONS_CHANGED_EVENT } from "./notificationEvents";
+import { notifyDashboardChanged } from './dashboardEvents';
 
 // Share only requests that are currently running. Responses are never retained
 // between reads, users, person filters or successful mutations.
@@ -65,6 +66,7 @@ const normalizeResponse = (result) => {
       readGeneration += 1;
       pendingReads.clear();
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+      notifyDashboardChanged();
     }
     return result;
   }

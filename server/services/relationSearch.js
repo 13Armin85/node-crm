@@ -23,5 +23,5 @@ function searchCondition(fields, query, numericFields = []) {
   }) };
 }
 const optionLabel = item => require('./personNames').opportunityFullName(item) || item.title || item.name ||
-  require('./personNames').personFullName(item) || item.companyName || item.username || item.email || item.leadEmail || item.folderName || item.propertyType || '—';
+  require('./personNames').personFullName(item) || item.companyName || item.username || item.email || item.leadEmail || item.folderName || item.propertyType || item.agenda || item.subject || item.invoiceNumber || item.quoteNumber || item.recipient || '—';
 module.exports = { searchCondition, optionLabel };

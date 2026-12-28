@@ -103,6 +103,7 @@ const initializeContactSchema = async () => {
     await Contact.updateMany({ deleted: { $exists: false }, 'convertedLeads.0': { $exists: true } }, { $set: { deleted: false } });
 };
 
+contactSchema.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Contacts' });
 contactSchema.plugin(require('../../services/personNames').contactNames);
 contactSchema.plugin(require('../../services/duplicateRecords').duplicateRecords, { moduleName: 'Contacts' });
 contactSchema.plugin(require('../../services/customerHistory').sharedRequestType, { moduleName: 'Contacts' });

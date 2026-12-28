@@ -4045,3 +4045,161 @@ html[lang="fa"] .chakra-select,
   .crm-form-section { padding: 12px; border-radius: 10px; }
   .crm-record-form--sectioned .chakra-modal__body { padding: 12px !important; }
 }
+
+/* Financial overview: compact totals, optional detail and a quiet ranking. */
+.crm-finance-overview.crm-sales-performance {
+  padding: 22px !important;
+  border: 1px solid var(--crm-border);
+  border-radius: 18px !important;
+  background: var(--crm-panel-solid) !important;
+  overflow: hidden;
+  min-width: 0;
+}
+.crm-finance-header { margin-bottom: 20px; }
+.crm-finance-header__icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 42px; height: 42px; border-radius: 12px;
+  background: var(--crm-text); color: var(--crm-panel-solid); font-size: 21px;
+}
+.crm-finance-overview .chakra-heading { color: var(--crm-text); font-size: 15px !important; font-weight: 750; line-height: 1.6; }
+.crm-finance-subtitle { margin-top: 2px; font-size: 11px; color: var(--crm-muted); }
+.crm-finance-currency-switch {
+  padding: 3px; border: 1px solid var(--crm-border); border-radius: 10px;
+  background: var(--crm-bg); gap: 2px;
+}
+.crm-finance-currency-switch button {
+  min-width: 46px; height: 29px; padding: 0 10px;
+  border-radius: 7px; color: var(--crm-muted); font-size: 11px; font-weight: 700;
+}
+.crm-finance-currency-switch button[aria-pressed="true"] {
+  background: var(--crm-panel-solid); color: var(--crm-text);
+  box-shadow: 0 1px 5px rgba(15, 23, 42, .09);
+}
+.crm-finance-select {
+  height: 37px !important; border-radius: 10px !important;
+  border-color: var(--crm-border) !important; background: transparent !important;
+  font-size: 11px !important; color: var(--crm-text);
+}
+.crm-finance-metrics { align-items: start; }
+.crm-finance-metric {
+  --finance-tone: var(--crm-primary);
+  min-width: 0; padding: 18px 18px 12px;
+  border: 1px solid var(--crm-border); border-radius: 13px;
+  background: var(--crm-panel-solid);
+}
+.crm-finance-metric--sales { background: linear-gradient(135deg, rgba(23, 125, 220, .055), transparent 75%); }
+.crm-finance-metric--income { --finance-tone: var(--crm-accent); background: linear-gradient(135deg, rgba(16, 169, 135, .055), transparent 75%); }
+.crm-finance-metric--lost { --finance-tone: var(--crm-danger); }
+.crm-finance-metric__heading { min-height: 34px; }
+.crm-finance-metric__heading h3 { font-size: 11px; font-weight: 650; color: var(--crm-muted); line-height: 1.7; }
+.crm-finance-metric__icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 30px; height: 30px; border: 1px solid var(--crm-border);
+  border-radius: 9px; color: var(--finance-tone); background: var(--crm-panel-solid);
+}
+.crm-finance-metric__icon svg { width: 16px; height: 16px; }
+.crm-finance-metric__total {
+  display: flex; align-items: baseline; flex-wrap: wrap; justify-content: flex-end;
+  gap: 7px; margin-top: 18px; color: var(--crm-text);
+  font-size: clamp(20px, 2.1vw, 29px); font-weight: 800;
+  font-variant-numeric: tabular-nums; letter-spacing: -.6px; line-height: 1.35;
+}
+.crm-finance-metric__total > span { min-width: 0; overflow-wrap: anywhere; }
+.crm-finance-metric__total small { color: var(--crm-muted); font-size: 10px; font-weight: 600; letter-spacing: .3px; }
+.crm-finance-metric__equivalent {
+  margin-top: 5px; text-align: end; color: var(--crm-muted);
+  font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+[dir="ltr"] .crm-finance-metric__total { justify-content: flex-start; }
+[dir="ltr"] .crm-finance-metric__equivalent { text-align: start; }
+/* Numeric text stays LTR; align it with the surrounding language. */
+[dir="rtl"] .crm-finance-metric__total { justify-content: flex-end; }
+[dir="rtl"] .crm-finance-metric__equivalent { text-align: end; }
+.crm-finance-metric__split { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--crm-border); }
+.crm-finance-metric__split-label { color: var(--crm-muted); font-size: 10px; margin-bottom: 8px; }
+.crm-finance-original {
+  display: flex; flex: 1 1 90px; min-width: 0; align-items: center; justify-content: space-between;
+  gap: 5px; border-radius: 6px; background: var(--crm-bg); padding: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.crm-finance-original > span { font-size: 9px; color: var(--crm-muted); font-weight: 650; }
+.crm-finance-original > strong { min-width: 0; font-size: 11px; font-weight: 650; color: var(--crm-text); overflow-wrap: anywhere; }
+.crm-finance-details-toggle.chakra-button {
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  gap: 5px; margin-top: 10px; min-height: 27px; height: auto;
+  font-size: 10px; color: var(--crm-muted); font-weight: 500;
+}
+.crm-finance-details-toggle:hover { color: var(--crm-primary); }
+.crm-finance-details-toggle svg { transition: transform .18s ease; }
+.crm-finance-overview button:focus-visible, .crm-finance-overview [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--crm-primary); outline-offset: 3px;
+}
+.crm-finance-conversions { padding: 10px 0 3px; border-top: 1px dashed var(--crm-border); font-size: 11px; color: var(--crm-muted); font-variant-numeric: tabular-nums; }
+.crm-finance-conversions > div + div { margin-top: 8px; }
+.crm-finance-note { padding: 12px 1px 18px; color: var(--crm-muted); font-size: 10px; }
+.crm-finance-note svg { flex-shrink: 0; }
+.crm-finance-rate { font-variant-numeric: tabular-nums; }
+.crm-finance-rate > span { opacity: .7; }
+.crm-finance-ranking { padding-top: 18px; border-top: 1px solid var(--crm-border); }
+.crm-finance-ranking__header { margin-bottom: 14px; }
+.crm-finance-ranking__header > div > svg { color: var(--crm-muted); width: 16px; height: 16px; }
+.crm-finance-ranking__header .chakra-heading { font-size: 12px !important; }
+.crm-finance-ranking__filters .crm-finance-select { height: 32px !important; }
+.crm-finance-overview .crm-team-sales-table { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.crm-finance-ranking-table.chakra-table { table-layout: auto; width: 100%; min-width: 0 !important; border-spacing: 0 !important; }
+.crm-finance-overview .crm-finance-ranking-table thead th {
+  background: var(--crm-bg) !important; color: var(--crm-muted); font-size: 10px !important;
+  font-weight: 550 !important; text-transform: none; letter-spacing: 0; white-space: nowrap;
+  padding: 10px 12px; border-bottom: 0;
+}
+.crm-finance-ranking-table thead th:first-child { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+.crm-finance-ranking-table thead th:last-child { border-start-end-radius: 8px; border-end-end-radius: 8px; }
+.crm-finance-column-currency { font-size: 8px; margin-inline-start: 5px; opacity: .8; }
+.crm-finance-ranking-table tbody tr, .crm-finance-ranking-table tbody tr:hover { box-shadow: none !important; transform: none; background: transparent; }
+.crm-finance-ranking-table tbody td { border-color: var(--crm-border) !important; padding: 12px; font-size: 12px; color: var(--crm-text); }
+.crm-finance-ranking-table tbody tr:last-child td { border-bottom: 0; }
+.crm-finance-rank { width: 48px; }
+.crm-finance-rank > span { display: grid; place-items: center; width: 24px; height: 24px; font-size: 11px; color: var(--crm-muted); border-radius: 7px; }
+.crm-finance-rank > span[data-first="true"] { background: rgba(229, 164, 0, .1); color: var(--crm-warning); font-weight: 750; }
+.crm-finance-avatar { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--crm-bg); color: var(--crm-muted); font-size: 12px; }
+.crm-finance-person a { font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.crm-finance-deals > span { white-space: nowrap; color: var(--crm-muted); font-variant-numeric: tabular-nums; }
+.crm-finance-deals small { display: none; }
+.crm-finance-sales, .crm-finance-commission { font-variant-numeric: tabular-nums; }
+.crm-finance-commission > span { color: var(--crm-accent); font-weight: 700; }
+.crm-finance-empty { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 25px 12px; color: var(--crm-muted); font-size: 12px; }
+@media (max-width: 767px) {
+  .crm-finance-overview.crm-sales-performance { padding: 16px !important; }
+  .crm-finance-header { align-items: flex-start; margin-bottom: 16px; }
+  .crm-finance-controls { width: 100%; justify-content: space-between; }
+  .crm-finance-controls > .chakra-select__wrapper { flex: 1; max-width: 180px; }
+  .crm-finance-metric { padding: 15px 15px 10px; }
+  .crm-finance-metric__total { margin-top: 12px; font-size: 27px; }
+  .crm-finance-metric__split { margin-top: 12px; }
+  .crm-finance-note { align-items: flex-start; gap: 7px; }
+  .crm-finance-ranking__header > div:first-child { width: 100%; }
+  .crm-finance-ranking__filters { width: 100%; }
+  .crm-finance-ranking__filters > .chakra-select__wrapper:last-child { flex: 1; }
+  .crm-finance-ranking-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .crm-finance-ranking-table.chakra-table, .crm-finance-ranking-table tbody { display: block; width: 100%; min-width: 0 !important; max-width: 100%; }
+  .crm-finance-ranking-table tbody tr {
+    display: grid; grid-template-columns: 26px repeat(2, minmax(0, 1fr)); gap: 0 8px;
+    width: 100%; min-width: 0; max-width: 100%; padding: 12px 0; border-bottom: 1px solid var(--crm-border);
+  }
+  .crm-finance-ranking-table tbody tr:last-child { border-bottom: 0; }
+  .crm-finance-ranking-table tbody td { border: 0; padding: 0; min-width: 0; }
+  .crm-finance-rank { width: auto; align-self: center; }
+  .crm-finance-person { align-self: center; }
+  .crm-finance-avatar { display: none; }
+  .crm-finance-deals { align-self: center; text-align: end; font-size: 11px !important; }
+  .crm-finance-deals small { display: inline; font-size: 9px; }
+  .crm-finance-sales, .crm-finance-commission { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+  .crm-finance-sales { grid-column: 2; }
+  .crm-finance-commission { grid-column: 3; text-align: end; }
+  .crm-finance-sales::before, .crm-finance-commission::before { content: attr(data-label); color: var(--crm-muted); font-weight: 400; font-size: 9px; }
+  .crm-finance-sales::after, .crm-finance-commission::after { content: attr(data-currency); color: var(--crm-muted); font-size: 8px; }
+}
+
+.crm-finance-freshness { color: var(--crm-accent); font-size: 10px; white-space: nowrap; }
+.crm-finance-freshness::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-inline-end: 4px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.crm-finance-freshness[data-stale] { color: var(--crm-warning); }

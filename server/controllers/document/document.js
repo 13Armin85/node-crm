@@ -14,10 +14,11 @@ const { createUpload, validateUploads, withinRoot, fileResponseHeaders } = requi
 const upload = createUpload({ directory: uploadRoot });
 const validateUploadedDocuments = validateUploads(uploadRoot);
 const validId = require('../../services/estateValidation').objectId;
-const categories = new Set(['GENERAL', 'PROPERTIES', 'LEADS', 'OPPORTUNITIES', 'PARTNER_CUSTOMERS', 'CONTACTS', 'INVOICES', 'QUOTES', 'TASKS', 'MEETINGS', 'CALLS', 'EMAILS']);
+const categories = new Set(['GENERAL', 'PROPERTIES', 'RESIDENCES', 'LEADS', 'OPPORTUNITIES', 'PARTNER_CUSTOMERS', 'CONTACTS', 'INVOICES', 'QUOTES', 'TASKS', 'MEETINGS', 'CALLS', 'EMAILS']);
 const categoryForEntity = {
-    Property: 'PROPERTIES', Lead: 'LEADS', Opportunity: 'OPPORTUNITIES',
+    Property: 'PROPERTIES', Residence: 'RESIDENCES', Lead: 'LEADS', Opportunity: 'OPPORTUNITIES',
     PartnerCustomer: 'PARTNER_CUSTOMERS', Contact: 'CONTACTS',
+    Task: 'TASKS', Meeting: 'MEETINGS', Call: 'CALLS', Email: 'EMAILS', Invoice: 'INVOICES', Quote: 'QUOTES',
 };
 
 const actorScope = async (req) => {
@@ -51,7 +52,8 @@ const index = async (req, res) => {
             });
             if (entityType || entityId) files = files.filter(item => [item, ...(item.relatedRecords || [])].some(record =>
                 (!entityType || record.entityType === entityType) && (!entityId || String(record.entityId) === String(entityId))));
-            if (category) files = files.filter((item) => (item.category || categoryForEntity[item.entityType] || 'GENERAL') === category);
+            if (category) files = files.filter((item) => (item.category || categoryForEntity[item.entityType] || 'GENERAL') === category
+                || item.relatedRecords?.some(record => categoryForEntity[record.entityType] === category));
             files = files.map(({ path: ignoredPath, ...item }) => item);
             return {
                 ...folder,
@@ -94,7 +96,7 @@ const entityFields = (body) => {
     };
     let entityType = body.entityType || Object.keys(aliases).find((key) => aliases[key]);
     let entityId = body.entityId || aliases[entityType];
-    if (!['Contact', 'Lead', 'Property', 'Opportunity', 'PartnerCustomer'].includes(entityType) || !validId(entityId)) {
+    if (!Object.hasOwn(categoryForEntity, entityType) || !validId(entityId)) {
         entityType = null;
         entityId = null;
     }
@@ -175,7 +177,8 @@ const downloadFile = async (req, res) => {
     try {
         const result = await findFile(req, req.params.id);
         if (!result || result.found.deleted) return res.status(404).json({ message: 'File not found' });
-        const safePath = withinRoot(uploadRoot, result.found.path) || withinRoot(path.resolve(__dirname, '../../uploads/images'), result.found.path);
+        const safePath = withinRoot(uploadRoot, result.found.path) || withinRoot(path.resolve(__dirname, '../../uploads/images'), result.found.path)
+            || (result.found.sourceFileId && withinRoot(path.resolve(__dirname, '../../uploads/estate'), result.found.path));
         if (!safePath) return res.status(404).json({ message: 'File not found' });
         fileResponseHeaders(res, safePath);
         res.download(safePath, path.basename(result.found.fileName));
@@ -206,6 +209,7 @@ const deleteFile = serialize(async (req, res) => {
     try {
         const result = await findFile(req, req.params.id);
         if (!result || result.found.deleted) return res.status(404).json({ message: 'File not found' });
+        await require('../../services/recordAttachments').detachRecordAttachments(result.found);
         result.found.deleted = true;
         result.folder.updatedDate = new Date();
         await result.folder.save();
@@ -230,6 +234,8 @@ const deleteFolder = serialize(async (req, res) => {
     }
     // Files stay in their original containers. All read/download/share paths
     // already exclude deleted containers, including independently shared files.
+    const removedFolders = await Document.find({ _id: { $in: ids }, createBy: folder.createBy, deleted: false }).lean();
+    for (const removedFolder of removedFolders) for (const file of removedFolder.file || []) if (!file.deleted) await require('../../services/recordAttachments').detachRecordAttachments(file);
     const result = await Document.updateMany({ _id: { $in: ids }, createBy: folder.createBy, deleted: false, isRoot: { $ne: true } },
         { $set: { deleted: true, updatedDate: new Date() } });
     res.json({ message: 'Folder deleted successfully', deletedFolders: result.modifiedCount });

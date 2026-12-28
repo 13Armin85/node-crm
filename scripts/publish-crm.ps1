@@ -25,6 +25,7 @@ $crmService = Get-Service -Name 'NodeCRMBackend'
 Restart-Service -InputObject $crmService
 $crmService.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(30))
 Invoke-CrmVerification -Script $crmVerify -NodeArguments @('--backend-only')
+Invoke-CrmVerification -Script (Join-Path $PSScriptRoot 'check-dashboard-sales.cjs')
 if ($OptimizeStaticCompression) { & (Join-Path $PSScriptRoot 'enable-crm-static-compression.ps1') }
 & (Join-Path $PSScriptRoot 'deploy-client-build.ps1') -ReleaseDirectory $crmRelease
 Invoke-CrmVerification -Script (Join-Path $PSScriptRoot 'warm-client-assets.cjs') -NodeArguments @('--origin', $Origin, '--release-dir', $crmRelease)

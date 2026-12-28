@@ -61,6 +61,7 @@ const Quotes = new mongoose.Schema({
   },
 });
 
+Quotes.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Quotes' });
 module.exports = mongoose.model("Quotes", Quotes, "Quotes");
 
 // ------------------------------------

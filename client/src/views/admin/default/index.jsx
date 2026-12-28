@@ -32,10 +32,9 @@ import MiniStatistics from "components/card/MiniStatistics";
 import IconBox from "components/icons/IconBox";
 import { useEffect, useState } from "react";
 import { LuBuilding2 } from "react-icons/lu";
-import { MdAddTask, MdAttachMoney, MdContacts, MdInsights, MdLeaderboard, MdOutlineAssessment, MdOutlineInventory2, MdPeopleAlt, MdPieChart, MdShowChart, MdTaskAlt } from "react-icons/md";
+import { MdAddTask, MdAttachMoney, MdContacts, MdInsights, MdLeaderboard, MdOutlineAssessment, MdOutlineInventory2, MdPeopleAlt, MdPieChart, MdTaskAlt } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import { getApi } from "services/api";
-import ReportChart from "../reports/components/reportChart";
 import Chart from "components/charts/LineChart.js";
 import { HasAccess } from "../../../redux/accessUtils";
 import PieChart from "components/charts/PieChart";
@@ -183,9 +182,6 @@ export default function UserReports() {
   const contactModule = { isActive: canViewModule("Contacts", user) && modules?.find(({ moduleName }) => moduleName === "Contacts")?.isActive !== false }
   const propertiesModule = { isActive: canViewModule("Properties", user) && modules?.find(({ moduleName }) => moduleName === "Properties")?.isActive !== false }
   const tasksModule = { isActive: canViewModule("Tasks", user) && modules?.find(({ moduleName }) => moduleName === "Tasks")?.isActive !== false }
-  const reportModule = { isActive: canViewModule("Reporting and Analytics", user) && modules?.find(({ moduleName }) => moduleName === "Reporting and Analytics")?.isActive !== false }
-  const emailModule = { isActive: canViewModule("Emails", user) && modules?.find(({ moduleName }) => moduleName === "Emails")?.isActive !== false }
-  const callModule = { isActive: canViewModule("Calls", user) && modules?.find(({ moduleName }) => moduleName === "Calls")?.isActive !== false }
 
   const taskStatus = [
     {
@@ -346,29 +342,7 @@ export default function UserReports() {
       <CommissionPerformance />
 
       <Grid className="crm-dashboard-charts" templateColumns="repeat(12, 1fr)" gap={4}>
-        {
-          (isAdmin(user) || reportModule?.isActive) && ((isAdmin(user) || emailModule?.isActive) || (isAdmin(user) || callModule?.isActive)) &&
-          <GridItem rowSpan={2} colSpan={{ base: 12, md: 6 }}>
-            <Card className="crm-dashboard-panel">
-              <DashboardCardHeader
-                title={`${t(((isAdmin(user) || emailModule?.isActive) && (isAdmin(user) || callModule?.isActive)) ? "Email and Call" : (isAdmin(user) || emailModule?.isActive) ? "Email" : (isAdmin(user) || callModule?.isActive) ? "Call" : "")} ${t("Report")}`}
-                icon={MdShowChart}
-                action={(isAdmin(user) || reportModule?.isActive) ?
-                  <IconButton
-                    color={"green.500"}
-                    onClick={() => navigate("/reporting-analytics")}
-                    aria-label={t("View")}
-                    borderRadius="10px"
-                    size="md"
-                    icon={<ViewIcon />}
-                  />
-                : null}
-              />
-              <Box className="crm-dashboard-chart-body"><ReportChart dashboard={"dashboard"} /></Box>
-            </Card>
-          </GridItem>
-        }
-        <GridItem rowSpan={2} colSpan={{ base: 12, md: 6 }}>
+        <GridItem rowSpan={2} colSpan={12}>
           <Card className="crm-dashboard-panel">
             <DashboardCardHeader
               title={<LocalizedText text="Module Data Report" />}

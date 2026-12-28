@@ -30,6 +30,18 @@ test('empty totals are zero and malformed buckets are not silently dropped', () 
   expect(currencyTotals([{ currency: 'TRY', amount: 'bad' }], rate)).toEqual({ tryAmount: null, usdAmount: null });
 });
 
+test('original currency amounts remain visible when the exchange-rate request fails', async () => {
+  getApi.mockRejectedValue(new Error('offline'));
+  const container = document.createElement('div');
+  try {
+    await act(async () => { ReactDOM.render(<CurrencyAmount values={values} compact showBreakdown />, container); });
+    expect(container.querySelector('[data-original-currency="TRY"]').textContent).toContain('4,000.00');
+    expect(container.querySelector('[data-original-currency="USD"]').textContent).toContain('100.00');
+    expect(container.querySelector('[data-original-currency="EUR"]').textContent).toContain('10.00');
+    expect(container.querySelector('[role="status"]').textContent).toContain('Exchange rate unavailable');
+  } finally { act(() => { ReactDOM.unmountComponentAtNode(container); }); }
+});
+
 test('a dashboard total renders each currency once after loading its exchange rate', async () => {
   getApi.mockResolvedValue({ status: 200, data: rate });
   const container = document.createElement('div');
@@ -44,7 +56,31 @@ test('a dashboard total renders each currency once after loading its exchange ra
     await act(async () => { ReactDOM.render(<CurrencyAmount amount={100} currency="USD" compact />, container); });
     expect(container.querySelector('.crm-currency__primary').textContent).toContain('4,000.00');
     expect(container.querySelector('.crm-currency__usd').textContent).toContain('100.00');
+    await act(async () => { ReactDOM.render(<CurrencyAmount values={values} compact showBreakdown />, container); });
+    const lira = container.querySelector('[data-original-currency="TRY"]');
+    const dollar = container.querySelector('[data-original-currency="USD"]');
+    expect(lira.textContent).toContain('4,000.00'); expect(lira.textContent).toContain('100.00');
+    expect(dollar.textContent).toContain('100.00'); expect(dollar.textContent).toContain('4,000.00');
+    expect(container.querySelector('.crm-currency__primary').textContent).toContain('8,500.00');
   } finally {
     act(() => { ReactDOM.unmountComponentAtNode(container); });
   }
+});
+
+test('mounted currency displays share a fresh rate after five minutes without remounting', async () => {
+  jest.useFakeTimers();
+  const container = document.createElement('div');
+  getApi.mockResolvedValue({ status: 200, data: { tryPerUsd: 50, tryPerEur: 60 } });
+  try {
+    await act(async () => { ReactDOM.render(<><CurrencyAmount amount={100} currency="USD" compact /><CurrencyAmount amount={10} currency="USD" compact /></>, container); });
+    expect(container.querySelector('.crm-currency__primary').textContent).toContain('4,000.00');
+    const calls = getApi.mock.calls.length;
+    await act(async () => { jest.advanceTimersByTime(5 * 60 * 1000); });
+    expect(getApi.mock.calls.length).toBe(calls + 1);
+    expect(container.querySelectorAll('.crm-currency__primary')[0].textContent).toContain('5,000.00');
+    expect(container.querySelectorAll('.crm-currency__primary')[1].textContent).toContain('500.00');
+    const timers = jest.getTimerCount();
+    act(() => { ReactDOM.unmountComponentAtNode(container); });
+    expect(jest.getTimerCount()).toBeLessThan(timers);
+  } finally { act(() => { ReactDOM.unmountComponentAtNode(container); }); jest.useRealTimers(); }
 });

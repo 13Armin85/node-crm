@@ -32,4 +32,5 @@ const meetingHistory = new mongoose.Schema({
     },
 })
 
+meetingHistory.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Meetings' });
 module.exports = mongoose.model('Meetings', meetingHistory, 'Meetings');

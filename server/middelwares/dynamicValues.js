@@ -74,7 +74,7 @@ module.exports = moduleName => async (req, res, next) => {
     if (moduleName === 'Invoices') await require('../services/invoiceProperty').validateInvoiceProperty(req, req.body, previous);
     const values = validateFields({ ...definition, fields: definition.fields.filter(f => f.kind === 'CUSTOM_FIELD') }, req.body, previous);
     for (const field of definition.fields.filter(f => f.kind === 'CUSTOM_FIELD' && f.type === 'file')) for (const file of values.customFields[field.name] || []) {
-      if (!await mongoose.model('EstateFile').exists({ _id: file.id, ...scope(req) })) return res.status(400).json({ code: 'relationNotFound', field: field.name });
+      if (!await mongoose.model('EstateFile').exists({ _id: file.id, deleted: { $ne: true }, ...scope(req) })) return res.status(400).json({ code: 'relationNotFound', field: field.name });
     }
     req.body.customFields = values.customFields;
     if (action === 'create') req.body.createBy = req.actor._id;

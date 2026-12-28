@@ -34,7 +34,7 @@ async function customerHistory(moduleName, recordId, req) {
         ? { $or: [{ deleted: { $ne: true } }, { 'conversion.completedAt': { $type: 'date' } }] }
         : { deleted: { $ne: true } }] };
       if (req) query = require('./recordAccess').readScope(req, req.actor, name, query);
-      return [name, await models()[name].find(query).select('contact lead sourceContact conversion listedFor convertedLeads.leadId convertedLeads.values.listedFor convertedContacts.contactId deleted').lean()];
+      return [name, await models()[name].find(query).select('contact lead sourceContact conversion listedFor convertedLeads.leadId convertedLeads.values.listedFor convertedContacts.contactId deleted associatedListing properties interestProperty relatedProperties partnerCustomer accountName relatedLeads relatedOpportunities').lean()];
     }));
     for (const [name, items] of found) for (const item of items) {
       records[name].set(String(item._id), item); add(name, item._id);

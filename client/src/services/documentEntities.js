@@ -1,0 +1,1 @@
+export const documentEntities = { Leads: 'Lead', Contacts: 'Contact', Opportunities: 'Opportunity', Properties: 'Property', Residences: 'Residence', 'Partner Customers': 'PartnerCustomer', Tasks: 'Task', Meetings: 'Meeting', Calls: 'Call', Emails: 'Email', Invoices: 'Invoice', Quotes: 'Quote' };

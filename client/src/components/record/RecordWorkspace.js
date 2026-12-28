@@ -1,3 +1,4 @@
+import RecordDocuments from './RecordDocuments';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AlertIcon, Box, Button, Heading, Spinner, Text } from '@chakra-ui/react';
 import { useFormik } from 'formik';
@@ -74,6 +75,7 @@ export default function RecordWorkspace({ moduleName, children, recordId }) {
       <OpportunityActivities key={id} recordId={id} />
     </>}
     {['Leads', 'Contacts', 'Opportunities'].includes(moduleName) && id && (moduleName !== 'Leads' || workspace) && <NotesPanel key={id} moduleName={moduleName} recordId={id} readOnly={workspace?.archived} />}
+    {['Tasks', 'Meetings', 'Calls', 'Emails', 'Invoices', 'Quotes'].includes(moduleName) && id && workspace && <RecordDocuments moduleName={moduleName} recordId={id} />}
   </Box></RecordEditingContext.Provider>;
 }
 export const withRecordWorkspace = (Component, moduleName) => function WorkspaceView(props) { return <RecordWorkspace moduleName={moduleName}><Component {...props} /></RecordWorkspace>; };

@@ -69,4 +69,5 @@ Task.index({ leadCallFor: 1 }, { unique: true, partialFilterExpression: { delete
 Task.index({ createBy: 1, deleted: 1 });
 Task.index({ deleted: 1, status: 1 });
 
+Task.plugin(require('../../services/recordAttachments').recordAttachments, { moduleName: 'Tasks' });
 module.exports = mongoose.model('Tasks', Task, 'Tasks');

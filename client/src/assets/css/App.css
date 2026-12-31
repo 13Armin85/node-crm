@@ -3019,7 +3019,7 @@ body:has(.crm-auth-shell) { min-width: 0; }
 .crm-login-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 2.5vh, 24px); width: 100%; min-width: 0; }
 .crm-login-controls { align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .crm-login-brand { min-width: 0; text-align: center; }
-.crm-login-brand .crm-login-logo { width: clamp(64px, 12vh, 112px); max-width: 100%; margin: 0 auto 12px; }
+.crm-login-brand .crm-login-logo { width: clamp(144px, 22vh, 220px); max-width: 100%; margin: 0 auto 12px; }
 .crm-login-brand .crm-login-heading { font-size: clamp(24px, 4vh, 36px); line-height: 1.2; margin-bottom: 8px; }
 .crm-login-intro { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .crm-login-card { width: 100%; max-width: 420px; min-width: 0; margin-inline: auto; padding: clamp(16px, 3vw, 28px); }
@@ -3031,7 +3031,7 @@ body:has(.crm-auth-shell) { min-width: 0; }
 .crm-language-select .chakra-select { padding-inline: 4px 24px !important; }
 @media (max-height: 700px) {
   .crm-login-layout { gap: 12px; }
-  .crm-login-brand .crm-login-logo { width: 64px; margin-bottom: 8px; }
+  .crm-login-brand .crm-login-logo { width: 144px; margin-bottom: 8px; }
   .crm-login-brand .crm-login-heading { font-size: 26px; }
   .crm-login-intro { font-size: 13px; }
   .crm-login-card { padding: 18px; }

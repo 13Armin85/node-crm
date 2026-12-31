@@ -102,7 +102,7 @@ export default function AuthNavbar(props) {
       color={mainText}
     >
       <Stack direction="row" spacing="12px" align="center" justify="center">
-        <BrandLogo h="56px" w="56px" color={logoColor} />
+        <BrandLogo variant="mark" h="56px" w="56px" color={logoColor} />
       </Stack>
       <Text fontsize="sm" mt="3px">
         {logoText}
@@ -122,7 +122,7 @@ export default function AuthNavbar(props) {
         alignItems="center"
         color={mainText}
       >
-        <BrandLogo h="56px" w="56px" my="32px" color={logoColor} />
+        <BrandLogo variant="mark" h="56px" w="56px" my="32px" color={logoColor} />
       </Link>
     );
     // mainText = useColorModeValue("gray.700", "gray.200");

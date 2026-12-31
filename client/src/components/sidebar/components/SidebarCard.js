@@ -37,7 +37,7 @@ export default function SidebarDocs() {
         top="-47px"
         transform="translate(-50%, 0%)"
       >
-        <BrandLogo w="70px" maxW="100%" />
+        <BrandLogo variant="mark" w="70px" maxW="100%" />
       </Flex>
       <Flex
         direction="column"

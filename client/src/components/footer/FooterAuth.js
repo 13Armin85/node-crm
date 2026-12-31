@@ -32,21 +32,6 @@ export default function Footer() {
       px={{ base: "30px", md: "0px" }}
       pb="30px"
     >
-      <Text
-        color={textColor}
-        textAlign={{
-          base: "center",
-          xl: "start",
-        }}
-        mb={{ base: "20px", lg: "0px" }}
-      >
-        {" "}
-        &copy; {1900 + new Date().getYear()}
-        <Text as="span" fontWeight="500" ms="4px">
-          {" "}
-          {t("All rights reserved for Amard Company.")}
-        </Text>
-      </Text>
       {/* <List display='flex'>
         <ListItem
           me={{

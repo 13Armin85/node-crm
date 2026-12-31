@@ -8,7 +8,7 @@ const puppeteer = require("../server/node_modules/puppeteer");
   fs.mkdirSync(directory, { recursive: true });
   const logo =
     "data:image/png;base64," +
-    fs.readFileSync(path.join(root, "brand-logo-ta.png")).toString("base64");
+    fs.readFileSync(path.join(root, "domo-mark.png")).toString("base64");
   const browser = await puppeteer.launch({
     executablePath:
       process.env.CHROME_PATH ||
@@ -32,8 +32,6 @@ const puppeteer = require("../server/node_modules/puppeteer");
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = size;
           const context = canvas.getContext("2d");
-          context.fillStyle = "#ffffff";
-          context.fillRect(0, 0, size, size);
           context.drawImage(
             image,
             size * padding,

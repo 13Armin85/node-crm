@@ -25,7 +25,7 @@ export default function Sidebar({ routes, openSidebar, setOpenSidebar }) {
         <Box className="crm-sidebar-panel" dir={direction}>
           <Flex className="crm-sidebar-brand" align="center">
             <Box className="crm-sidebar-brand__logo">
-              <BrandLogo width="100%" height="100%" />
+              <BrandLogo variant={openSidebar ? 'full' : 'mark'} width="100%" height="100%" />
             </Box>
           </Flex>
           <Content routes={routes} openSidebar={openSidebar} setOpenSidebar={setOpenSidebar} />
